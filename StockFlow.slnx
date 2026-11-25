@@ -1,0 +1,71 @@
+<Solution>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/StockFlow.BuildingBlocks.Application/StockFlow.BuildingBlocks.Application.csproj" />
+    <Project Path="src/BuildingBlocks/StockFlow.BuildingBlocks.Infrastructure/StockFlow.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/StockFlow.SharedKernel/StockFlow.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/StockFlow.Api/StockFlow.Api.csproj" />
+    <Project Path="src/Hosts/StockFlow.Worker/StockFlow.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Catalog/">
+    <Project Path="src/Modules/Catalog/StockFlow.Catalog.Application/StockFlow.Catalog.Application.csproj" />
+    <Project Path="src/Modules/Catalog/StockFlow.Catalog.Contracts/StockFlow.Catalog.Contracts.csproj" />
+    <Project Path="src/Modules/Catalog/StockFlow.Catalog.Domain/StockFlow.Catalog.Domain.csproj" />
+    <Project Path="src/Modules/Catalog/StockFlow.Catalog.Infrastructure/StockFlow.Catalog.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Fulfillment/">
+    <Project Path="src/Modules/Fulfillment/StockFlow.Fulfillment.Application/StockFlow.Fulfillment.Application.csproj" />
+    <Project Path="src/Modules/Fulfillment/StockFlow.Fulfillment.Contracts/StockFlow.Fulfillment.Contracts.csproj" />
+    <Project Path="src/Modules/Fulfillment/StockFlow.Fulfillment.Domain/StockFlow.Fulfillment.Domain.csproj" />
+    <Project Path="src/Modules/Fulfillment/StockFlow.Fulfillment.Infrastructure/StockFlow.Fulfillment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/StockFlow.Identity.Application/StockFlow.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/StockFlow.Identity.Contracts/StockFlow.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/StockFlow.Identity.Domain/StockFlow.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Identity/StockFlow.Identity.Infrastructure/StockFlow.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Inventory/">
+    <Project Path="src/Modules/Inventory/StockFlow.Inventory.Application/StockFlow.Inventory.Application.csproj" />
+    <Project Path="src/Modules/Inventory/StockFlow.Inventory.Contracts/StockFlow.Inventory.Contracts.csproj" />
+    <Project Path="src/Modules/Inventory/StockFlow.Inventory.Domain/StockFlow.Inventory.Domain.csproj" />
+    <Project Path="src/Modules/Inventory/StockFlow.Inventory.Infrastructure/StockFlow.Inventory.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Notifications/">
+    <Project Path="src/Modules/Notifications/StockFlow.Notifications.Application/StockFlow.Notifications.Application.csproj" />
+    <Project Path="src/Modules/Notifications/StockFlow.Notifications.Contracts/StockFlow.Notifications.Contracts.csproj" />
+    <Project Path="src/Modules/Notifications/StockFlow.Notifications.Domain/StockFlow.Notifications.Domain.csproj" />
+    <Project Path="src/Modules/Notifications/StockFlow.Notifications.Infrastructure/StockFlow.Notifications.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Orders/">
+    <Project Path="src/Modules/Orders/StockFlow.Orders.Application/StockFlow.Orders.Application.csproj" />
+    <Project Path="src/Modules/Orders/StockFlow.Orders.Contracts/StockFlow.Orders.Contracts.csproj" />
+    <Project Path="src/Modules/Orders/StockFlow.Orders.Domain/StockFlow.Orders.Domain.csproj" />
+    <Project Path="src/Modules/Orders/StockFlow.Orders.Infrastructure/StockFlow.Orders.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Payments/">
+    <Project Path="src/Modules/Payments/StockFlow.Payments.Application/StockFlow.Payments.Application.csproj" />
+    <Project Path="src/Modules/Payments/StockFlow.Payments.Contracts/StockFlow.Payments.Contracts.csproj" />
+    <Project Path="src/Modules/Payments/StockFlow.Payments.Domain/StockFlow.Payments.Domain.csproj" />
+    <Project Path="src/Modules/Payments/StockFlow.Payments.Infrastructure/StockFlow.Payments.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StockFlow.ArchitectureTests/StockFlow.ArchitectureTests.csproj" />
+    <Project Path="tests/StockFlow.IntegrationTests/StockFlow.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/">
+    <Project Path="tests/Modules/StockFlow.Catalog.UnitTests/StockFlow.Catalog.UnitTests.csproj" />
+    <Project Path="tests/Modules/StockFlow.Fulfillment.UnitTests/StockFlow.Fulfillment.UnitTests.csproj" />
+    <Project Path="tests/Modules/StockFlow.Inventory.UnitTests/StockFlow.Inventory.UnitTests.csproj" />
+    <Project Path="tests/Modules/StockFlow.Orders.UnitTests/StockFlow.Orders.UnitTests.csproj" />
+    <Project Path="tests/Modules/StockFlow.Payments.UnitTests/StockFlow.Payments.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="global.json" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path=".editorconfig" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

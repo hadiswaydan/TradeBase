@@ -1,0 +1,109 @@
+# StockFlow
+
+Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
+reservation, simulated payments. Built as a **modular monolith** on .NET 10.
+
+> Status: **scaffolding only.** Every project is empty. No domain code, no EF Core, no packages
+> beyond what the templates needed. The structure exists so the rules below are enforced by the
+> compiler before any code is written.
+
+---
+
+## 1. Folder layout
+
+```
+StockFlow/
+├── global.json                  Pins the .NET SDK (10.0.x) so everyone builds with the same one
+├── Directory.Build.props        Settings applied to EVERY project (net10.0, nullable, warnings-as-errors)
+├── Directory.Packages.props     Central Package Management: every NuGet version lives here, once
+├── StockFlow.slnx               Solution file (new XML format)
+├── src/
+│   ├── Hosts/
+│   │   ├── StockFlow.Api                  ASP.NET Core Web API (controllers, auth, middleware)
+│   │   └── StockFlow.Worker               Background worker (outbox processing, order expiration)
+│   ├── BuildingBlocks/
+│   │   ├── StockFlow.SharedKernel         Tiny domain primitives shared by all modules
+│   │   ├── StockFlow.BuildingBlocks.Application     Cross-cutting application abstractions
+│   │   └── StockFlow.BuildingBlocks.Infrastructure  Shared technical plumbing
+│   └── Modules/
+│       ├── Catalog/        ┐
+│       ├── Inventory/      │  each module has the same four projects:
+│       ├── Orders/         │    StockFlow.<Module>.Domain
+│       ├── Payments/       │    StockFlow.<Module>.Application
+│       ├── Fulfillment/    │    StockFlow.<Module>.Infrastructure
+│       ├── Identity/       │    StockFlow.<Module>.Contracts
+│       └── Notifications/  ┘
+└── tests/
+    ├── Modules/StockFlow.<Module>.UnitTests   Catalog, Inventory, Orders, Payments, Fulfillment
+    ├── StockFlow.IntegrationTests             Real API + real SQL Server
+    └── StockFlow.ArchitectureTests            Enforces the dependency rules below
+```
+
+## 2. The four projects inside a module
+
+| Project | Contains (later) | References |
+|---|---|---|
+| **Domain** | Aggregates, entities, value objects, domain events, invariants. Pure C#. | SharedKernel only |
+| **Application** | Use cases (Checkout, CancelOrder…), ports/interfaces the use cases need. | own Domain, own Contracts, BuildingBlocks.Application, *other modules' Contracts* |
+| **Infrastructure** | EF Core configurations, repositories, SQL, external services. Implements Application's interfaces. | own Application, BuildingBlocks.Infrastructure |
+| **Contracts** | The module's **public API** for other modules: request/response DTOs, integration events, service interfaces (e.g. `IInventoryReservationService`). | nothing |
+
+**Why Contracts exists:** the spec says Orders may *ask* Inventory to reserve stock, but must not
+load `InventoryBalance` and change it. If `Orders.Application` referenced `Inventory.Application`
+or `Inventory.Domain`, nothing would stop that. By referencing only `Inventory.Contracts`, Orders
+physically cannot see Inventory's entities. The compiler enforces the boundary.
+
+**Why Domain has no reference to EF Core:** it's the dependency rule from Clean Architecture.
+Dependencies point *inward*: Infrastructure → Application → Domain. Business rules don't depend
+on the database. The database depends on the business rules.
+
+## 3. Dependency graph (what references what today)
+
+```
+Api / Worker  ──►  every <Module>.Infrastructure  +  BuildingBlocks.Infrastructure
+                   (the hosts are the "composition root": the only place everything is wired together)
+
+<M>.Infrastructure ──► <M>.Application ──► <M>.Domain ──► SharedKernel
+                                       ──► <M>.Contracts
+                                       ──► BuildingBlocks.Application ──► SharedKernel
+
+Cross-module (Application → other module's Contracts ONLY):
+  Orders.Application       ──► Catalog.Contracts      (price + name snapshots at checkout)
+                           ──► Inventory.Contracts    (availability, reserve, release)
+  Payments.Application     ──► Orders.Contracts       (confirm order on successful payment)
+  Fulfillment.Application  ──► Orders.Contracts       (paid orders to ship)
+                           ──► Inventory.Contracts    (consume reservation on shipment)
+```
+
+Catalog, Inventory, Identity and Notifications don't depend on any other module yet. Add a
+cross-module reference only when a use case actually needs it, and be able to say which one.
+
+## 4. Rules the ArchitectureTests project will enforce
+
+1. `*.Domain` references nothing except `SharedKernel` (no EF Core, no ASP.NET).
+2. `*.Application` does not reference any `*.Infrastructure`.
+3. A module never references another module's `Domain`, `Application` or `Infrastructure`, only its `Contracts`.
+4. `*.Contracts` references no other project.
+5. Only hosts reference `*.Infrastructure`.
+
+The test project exists but contains no tests yet.
+
+## 5. Decisions made during scaffolding (and why)
+
+| Decision | Reason |
+|---|---|
+| Per-module Infrastructure projects | Each module owns its own persistence mapping (likely one SQL schema per module). Still **one database**, so cross-module transactions stay local. No distributed transactions. |
+| BuildingBlocks kept tiny | The spec warns against a generic BuildingBlocks dumping ground. Only genuinely shared primitives go here (base `Entity`, outbox plumbing, unit-of-work abstraction). Business workflows never do. |
+| Worker is a separate host | Outbox dispatch and the 15-minute payment expiration run independently of HTTP traffic. It reuses the same module Infrastructure. |
+| Central Package Management | One version per package across 40 projects. No version drift. |
+| `TreatWarningsAsErrors` | Nullable warnings become build errors, so null bugs surface at compile time. |
+| No Identity / Notifications unit-test projects yet | Identity is mostly ASP.NET Core Identity; Notifications is mostly infrastructure. Add them when they have logic worth testing. |
+| No frontend yet | The spec prioritizes inventory + checkout. A `frontend/` (React + TS, Vite) comes later. |
+
+## 6. Next steps (from the spec, section 9)
+
+1. Domain model: enums, value objects, aggregates, domain methods. No EF Core.
+2. Database model: keys, constraints, indexes, precision, concurrency (`RowVersion`).
+3. Architecture tests: turn section 4 into real tests (e.g. NetArchTest or ArchUnitNET).
+4. Inventory module: receipts, balances, movements, atomic reservation.
+5. Checkout use case: quote → accept → re-check → reserve + create order in one transaction.

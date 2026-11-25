@@ -1,0 +1,3 @@
+@StockFlow.Api_HostAddress = http://localhost:5195
+
+# Add requests here as endpoints are built.

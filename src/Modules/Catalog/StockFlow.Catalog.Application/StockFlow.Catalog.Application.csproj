@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockFlow.Catalog.Domain\StockFlow.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\StockFlow.Catalog.Contracts\StockFlow.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\StockFlow.BuildingBlocks.Application\StockFlow.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+
+</Project>

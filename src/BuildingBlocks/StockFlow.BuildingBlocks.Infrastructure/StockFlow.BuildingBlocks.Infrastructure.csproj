@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockFlow.BuildingBlocks.Application\StockFlow.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockFlow.Notifications.Domain\StockFlow.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\StockFlow.Notifications.Contracts\StockFlow.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\StockFlow.BuildingBlocks.Application\StockFlow.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+
+</Project>
