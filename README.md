@@ -101,7 +101,15 @@ The test project exists but contains no tests yet.
 | No Identity / Notifications unit-test projects yet | Identity is mostly ASP.NET Core Identity; Notifications is mostly infrastructure. Add them when they have logic worth testing. |
 | No frontend yet | The spec prioritizes inventory + checkout. A `frontend/` (React + TS, Vite) comes later. |
 
-## 6. Next steps (from the spec, section 9)
+## 6. Design documents
+
+| Document | Contents |
+|---|---|
+| [docs/domain-decisions.md](docs/domain-decisions.md) | D1–D8: business rules the spec left open |
+| [docs/foundation-decisions.md](docs/foundation-decisions.md) | F1–F5: technical choices every module depends on |
+| [docs/modules/inventory.md](docs/modules/inventory.md) | Inventory module design and decisions I1–I4 |
+
+## 7. Next steps (from the spec, section 9)
 
 1. Domain model: enums, value objects, aggregates, domain methods. No EF Core.
 2. Database model: keys, constraints, indexes, precision, concurrency (`RowVersion`).
