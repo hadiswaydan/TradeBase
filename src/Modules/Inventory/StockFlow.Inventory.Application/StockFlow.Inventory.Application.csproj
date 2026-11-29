@@ -4,6 +4,7 @@
     <ProjectReference Include="..\StockFlow.Inventory.Domain\StockFlow.Inventory.Domain.csproj" />
     <ProjectReference Include="..\StockFlow.Inventory.Contracts\StockFlow.Inventory.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\StockFlow.BuildingBlocks.Application\StockFlow.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\Catalog\StockFlow.Catalog.Contracts\StockFlow.Catalog.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

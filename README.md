@@ -68,6 +68,7 @@ Api / Worker  ──►  every <Module>.Infrastructure  +  BuildingBlocks.Infras
                                        ──► BuildingBlocks.Application ──► SharedKernel
 
 Cross-module (Application → other module's Contracts ONLY):
+  Inventory.Application    ──► Catalog.Contracts      (product must exist to receive stock)
   Orders.Application       ──► Catalog.Contracts      (price + name snapshots at checkout)
                            ──► Inventory.Contracts    (availability, reserve, release)
   Payments.Application     ──► Orders.Contracts       (confirm order on successful payment)
@@ -75,7 +76,7 @@ Cross-module (Application → other module's Contracts ONLY):
                            ──► Inventory.Contracts    (consume reservation on shipment)
 ```
 
-Catalog, Inventory, Identity and Notifications don't depend on any other module yet. Add a
+Catalog, Identity and Notifications don't depend on any other module yet. Add a
 cross-module reference only when a use case actually needs it, and be able to say which one.
 
 ## 4. Rules the ArchitectureTests project will enforce
