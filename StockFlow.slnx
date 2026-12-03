@@ -51,6 +51,7 @@
     <Project Path="src/Modules/Payments/StockFlow.Payments.Infrastructure/StockFlow.Payments.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/StockFlow.SharedKernel.UnitTests/StockFlow.SharedKernel.UnitTests.csproj" />
     <Project Path="tests/StockFlow.ArchitectureTests/StockFlow.ArchitectureTests.csproj" />
     <Project Path="tests/StockFlow.IntegrationTests/StockFlow.IntegrationTests.csproj" />
   </Folder>
@@ -64,6 +65,7 @@
   <Folder Name="/Solution Items/">
     <File Path="global.json" />
     <File Path="Directory.Build.props" />
+    <File Path="BannedSymbols.txt" />
     <File Path="Directory.Packages.props" />
     <File Path=".editorconfig" />
     <File Path="README.md" />

@@ -75,11 +75,12 @@ Small aggregate. Its job is identity and the active flag.
 
 ### 4.2 InventoryBalance: the heart of the module
 
-One per (warehouse, product). Identity is the pair; there is no separate ID.
+One per (warehouse, product).
 
 | Field | Notes |
 |---|---|
-| `WarehouseId` + `ProductId` | Identity |
+| `InventoryBalanceId` | Its own ID, like every other aggregate |
+| `WarehouseId` + `ProductId` | Unique together (unique index) |
 | `OnHand` | ≥ 0 |
 | `Reserved` | 0 ≤ Reserved ≤ OnHand |
 | `RowVersion` | Optimistic concurrency (D1) |
@@ -100,9 +101,15 @@ One per (warehouse, product). Identity is the pair; there is no separate ID.
 The use case saves it. This makes "every physical change creates a movement" hard to forget: the
 only way to change `OnHand` is a method that produces one.
 
-**Lifecycle.** A balance is created the first time a warehouse receives a product (by receipt or
-transfer in) and starts at OnHand 0, Reserved 0. It is never deleted, even at zero, because
-movements refer to it and the history matters.
+**Lifecycle.** A balance is opened (`InventoryBalance.Open`) the first time a warehouse receives a
+product (by receipt or transfer in) and starts at OnHand 0, Reserved 0. It is never deleted, even
+at zero, because movements refer to it and the history matters.
+
+**Changed during implementation: own ID instead of a composite key.** The design first used the
+(warehouse, product) pair as the identity. In code, every aggregate now derives from
+`AggregateRoot<TId>` with a single `Id`, and EF Core can't map one ID property onto two key
+columns. So the balance gets its own `InventoryBalanceId`, and the pair becomes a unique index.
+The rule "one balance per warehouse and product" is guaranteed the same way.
 
 ### 4.3 InventoryReservation
 
@@ -132,6 +139,8 @@ movements refer to it and the history matters.
 ```
 
 - `Release` on an already Released reservation: does nothing (idempotent, matches cancellation).
+  It returns `AlreadyReleased` instead of `Released`, so the use case knows **not** to release
+  the balances again. Without that signal, a repeated cancel would give the stock back twice.
 - `Release` on a Consumed reservation: error. The goods have left.
 - `Consume` on a Released reservation: error. The stock was given back.
 
@@ -149,7 +158,8 @@ Immutable record, no status (D4).
 | `TransferId` | |
 | `SourceWarehouseId`, `DestinationWarehouseId` | Must differ |
 | `Items` | `TransferItem(ProductId, Quantity)`, each product once, quantity > 0 |
-| `CreatedAt`, `CreatedBy` | |
+| `CreatedAt` | |
+| `CreatedBy` | **Deferred** until Identity exists (see 4.5) |
 
 Created only together with the balance changes it describes.
 
@@ -164,7 +174,8 @@ Append-only. Never updated, never deleted.
 | `Type` | Receipt, Shipment, TransferOut, TransferIn |
 | `QuantityChange` | **Signed**: + for Receipt / TransferIn, − for Shipment / TransferOut |
 | `ReferenceType`, `ReferenceId` | What caused it: a receipt, an order, a transfer |
-| `OccurredAt`, `PerformedBy` | |
+| `OccurredAt` | |
+| `PerformedBy` | **Deferred.** There is no user ID type until Identity is designed. Who performed an operation will be added then, for movements and transfers together. |
 
 **Why signed:** it gives a free audit check. For every balance,
 **sum of `QuantityChange` = `OnHand`.** An integration test can assert this after every scenario,
@@ -238,7 +249,7 @@ All tables in schema `inventory`.
 | Table | Key | Constraints and indexes |
 |---|---|---|
 | `Warehouses` | `WarehouseId` | Unique `Code`; unique `Priority` |
-| `InventoryBalances` | (`WarehouseId`, `ProductId`) | `CHECK OnHand ≥ 0`, `CHECK Reserved ≥ 0`, `CHECK Reserved ≤ OnHand`; `RowVersion` |
+| `InventoryBalances` | `InventoryBalanceId` | Unique (`WarehouseId`, `ProductId`); `CHECK OnHand ≥ 0`, `CHECK Reserved ≥ 0`, `CHECK Reserved ≤ OnHand`; `RowVersion` |
 | `Reservations` | `ReservationId` | Unique `OrderId`; index on (`Status`, `ExpiresAt`) for the backstop report; `RowVersion` |
 | `ReservationItems` | (`ReservationId`, `ProductId`) | `CHECK Quantity > 0` |
 | `StockTransfers` | `TransferId` | `CHECK Source ≠ Destination` |

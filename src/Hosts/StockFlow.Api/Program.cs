@@ -1,6 +1,17 @@
+using StockFlow.BuildingBlocks.Infrastructure;
+using StockFlow.Catalog.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// The composition root: the only place that knows every module exists.
+// Building blocks first (database session, unit of work, clock), then each module.
+var connectionString = builder.Configuration.GetConnectionString("StockFlow")
+    ?? throw new InvalidOperationException("Connection string 'StockFlow' is not configured.");
+var currency = builder.Configuration["Store:Currency"]
+    ?? throw new InvalidOperationException("Setting 'Store:Currency' is not configured.");
+
+builder.Services.AddStockFlowBuildingBlocks(connectionString, currency);
+builder.Services.AddCatalogModule();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

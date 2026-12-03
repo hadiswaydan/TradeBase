@@ -4,4 +4,8 @@
     <ProjectReference Include="..\StockFlow.SharedKernel\StockFlow.SharedKernel.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
 </Project>

@@ -28,6 +28,16 @@ use case tell its caller about them?
 | Only a bug can cause it | **Exception** | A negative quantity reaching a balance, an unknown enum value, a missing dependency |
 | The request is malformed | **Validation** before the use case runs (FluentValidation) | Empty product list, quantity of 0 in the request |
 
+**The test to apply, added during implementation:** *could a validator have rejected this
+without loading any data?*
+- **Yes** (quantity of 0, same warehouse twice, bad code format): validation rejects it. If it
+  still reaches the domain, that's a bug, so the domain **throws**.
+- **No**, it depends on current state (stock already reserved by others, a reservation already
+  shipped): the domain returns a **result**.
+
+Where the domain owns a format rule, it exposes it for validators to reuse
+(`WarehouseCode.IsValid`), so the rule exists once.
+
 **Consequences.**
 - A small, home-made `Result` / `Error` type in SharedKernel. No library, so you can explain every
   line. (`ErrorOr` and `FluentResults` exist if you want to compare later.)
@@ -161,6 +171,19 @@ their database changes end up in one transaction?
 **Consequence.** This is the most technical decision here, and it becomes real when Inventory
 gets persistence (step 4 of the build order). It's decided now so the domain and contracts are
 designed to fit it.
+
+**As implemented (with Catalog).** In `BuildingBlocks.Infrastructure/Persistence`:
+- `DatabaseSession`: one SQL connection per scope. Every `ModuleDbContext` registers itself with
+  it when constructed, so the unit of work knows which contexts a request used.
+- `UnitOfWork.CommitAsync`: opens one transaction, saves every enlisted context into it,
+  commits. **The transaction wraps only the writes**; reads earlier in the use case run without
+  one. Consistency is enforced at write time by indexes, CHECKs and row versions.
+- Each context saves with `SaveChangesAsync(false)` and accepts its changes only after the
+  commit, so a failure in the second context can't leave the first one believing it saved.
+- A unique-index violation becomes `UniqueConstraintViolationException(constraintName)`, which
+  use cases translate into their own error (D6).
+- **Not built yet:** the "retry the whole use case in a fresh scope" policy. Catalog has no row
+  versions, so it doesn't need it; Inventory will.
 
 ---
 

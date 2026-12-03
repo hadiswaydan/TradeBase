@@ -3,9 +3,9 @@
 Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
 reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 
-> Status: **scaffolding only.** Every project is empty. No domain code, no EF Core, no packages
-> beyond what the templates needed. The structure exists so the rules below are enforced by the
-> compiler before any code is written.
+> Status: **Catalog is complete** from domain to infrastructure (EF Core, SQL Server). The
+> **Inventory domain** is built. Shared persistence (unit of work, F5) exists. No HTTP endpoints
+> yet; other modules are still empty.
 
 ---
 
@@ -46,7 +46,7 @@ StockFlow/
 | **Domain** | Aggregates, entities, value objects, domain events, invariants. Pure C#. | SharedKernel only |
 | **Application** | Use cases (Checkout, CancelOrder…), ports/interfaces the use cases need. | own Domain, own Contracts, BuildingBlocks.Application, *other modules' Contracts* |
 | **Infrastructure** | EF Core configurations, repositories, SQL, external services. Implements Application's interfaces. | own Application, BuildingBlocks.Infrastructure |
-| **Contracts** | The module's **public API** for other modules: request/response DTOs, integration events, service interfaces (e.g. `IInventoryReservationService`). | nothing |
+| **Contracts** | The module's **public API** for other modules: request/response DTOs, integration events, service interfaces (e.g. `IInventoryReservationService`). | SharedKernel only (C9) |
 
 **Why Contracts exists:** the spec says Orders may *ask* Inventory to reserve stock, but must not
 load `InventoryBalance` and change it. If `Orders.Application` referenced `Inventory.Application`
@@ -84,7 +84,7 @@ cross-module reference only when a use case actually needs it, and be able to sa
 1. `*.Domain` references nothing except `SharedKernel` (no EF Core, no ASP.NET).
 2. `*.Application` does not reference any `*.Infrastructure`.
 3. A module never references another module's `Domain`, `Application` or `Infrastructure`, only its `Contracts`.
-4. `*.Contracts` references no other project.
+4. `*.Contracts` references nothing except `SharedKernel` (C9).
 5. Only hosts reference `*.Infrastructure`.
 
 The test project exists but contains no tests yet.
@@ -108,6 +108,7 @@ The test project exists but contains no tests yet.
 | [docs/domain-decisions.md](docs/domain-decisions.md) | D1–D8: business rules the spec left open |
 | [docs/foundation-decisions.md](docs/foundation-decisions.md) | F1–F5: technical choices every module depends on |
 | [docs/modules/inventory.md](docs/modules/inventory.md) | Inventory module design and decisions I1–I4 |
+| [docs/modules/catalog.md](docs/modules/catalog.md) | Catalog module, as built, and decisions C1–C9 |
 
 ## 7. Next steps (from the spec, section 9)
 
