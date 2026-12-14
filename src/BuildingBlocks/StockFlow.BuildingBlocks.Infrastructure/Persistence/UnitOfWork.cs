@@ -30,6 +30,9 @@ internal sealed partial class UnitOfWork(DatabaseSession session) : IUnitOfWork
     private const int DuplicateKeyInUniqueIndex = 2601;
     private const int DuplicateKeyInUniqueConstraint = 2627;
 
+    // SQL Server chose this transaction as the victim of a deadlock and rolled it back.
+    private const int DeadlockVictim = 1205;
+
     public async Task CommitAsync(CancellationToken cancellationToken)
     {
         var connection = session.Connection;
@@ -54,6 +57,15 @@ internal sealed partial class UnitOfWork(DatabaseSession session) : IUnitOfWork
                 }
 
                 await transaction.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                // A row version didn't match: someone else saved this row after we read it (D1).
+                throw new ConcurrencyConflictException("The data was changed by another request.", exception);
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: DeadlockVictim })
+            {
+                throw new ConcurrencyConflictException("The transaction was chosen as a deadlock victim.", exception);
             }
             catch (DbUpdateException exception) when (IsUniqueViolation(exception, out var constraintName))
             {

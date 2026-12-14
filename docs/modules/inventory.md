@@ -1,6 +1,7 @@
-# Inventory module: design on paper
+# Inventory module
 
-Status: **design only.** No code. Builds on [domain-decisions.md](../domain-decisions.md)
+Status: **built**, domain to infrastructure. Sections 1–9 are the design as decided on paper;
+[section 11](#11-as-built) records what the code does and where it differs. Builds on [domain-decisions.md](../domain-decisions.md)
 (D1, D3, D4, D7, D8). Module-specific decisions are in section 9.
 
 ---
@@ -190,7 +191,7 @@ Each row is one transaction.
 | Use case | Called by | Steps | Fails when |
 |---|---|---|---|
 | **Register warehouse** | Admin (API) | Check code + priority unique, create | Duplicate code or priority |
-| **Receive stock** | Warehouse employee | Ask Catalog the product exists → load or create balance → `Receive` → save movement | Unknown warehouse; product unknown to Catalog (archived is allowed, I4) |
+| **Receive stock** | Warehouse employee | Ask Catalog the product exists → load or create balance → `Receive` → save movement | Unknown warehouse; product unknown to Catalog (archived is allowed, I3) |
 | **Get availability** | Orders (checkout quote, warehouse selection) | Read balances of active warehouses for the requested products | Never; returns zero where nothing is stocked |
 | **Reserve stock** | Orders (accept quote) | Check warehouse is active → for each line: load balance → `Reserve` → create reservation | Warehouse inactive (I2); any line short: **nothing** is reserved, returns which lines and what is available now |
 | **Release reservation** | Orders (cancel, expire) | Load reservation by order → `Release(reason)` → each balance `Release` | Reservation already Consumed |
@@ -298,3 +299,80 @@ and a rule for when a count comes in *below* `Reserved` (some orders can no long
 - Why does Inventory's contract refuse to commit its own transaction?
 - Which single query proves no stock changed without a movement?
 - Why is `OnHand` not a `Quantity`?
+
+---
+
+## 11. As built
+
+Where to find each piece, and where the code differs from the paper design above.
+
+### Layers
+
+| Project | What's in it |
+|---|---|
+| `Inventory.Domain` | The aggregates from section 4, unchanged. Each got a private parameterless constructor for EF Core only. |
+| `Inventory.Contracts` | `IInventoryService` (section 6), `StockLine`, `WarehouseAvailability`, `StockReleaseReason`. References SharedKernel only (C9). |
+| `Inventory.Application` | Use cases, repository interfaces, `IInventoryReadStore`, errors, constraint names. |
+| `Inventory.Infrastructure` | `InventoryDbContext` (schema `inventory`), mappings, repositories, read store, `InventoryService`, `InventoryModule`, migration `InitialInventory`. |
+
+### Use cases
+
+| Use case | Handler | Commits? |
+|---|---|---|
+| Register / update / activate / deactivate warehouse | `Warehouses/WarehouseUseCases.cs` | yes |
+| Receive stock | `Stock/ReceiveStock.cs` | yes |
+| Transfer stock | `Stock/TransferStock.cs` | yes |
+| Reserve stock, release, consume | `Reservations/ReservationUseCases.cs` | **no**: the caller commits (section 6) |
+| List warehouses, warehouse stock, movements | `Queries/InventoryQueries.cs` | read only |
+| Get availability | `IInventoryReadStore`, reached through `IInventoryService` | read only |
+
+The reservation handlers are only reached through `IInventoryService`; `InventoryService` is a
+thin adapter over them.
+
+### Differences from the paper design
+
+- **ReserveStock returns `Result`, not a reservation ID.** Everything is keyed by order, so no
+  caller needs the ID. On insufficient stock the error lists every short line with what is
+  available now; Orders calls GetAvailability for structured numbers when building a refreshed quote.
+- **The contract publishes its error codes** (`InventoryErrorCodes`: `InsufficientStock`,
+  `WarehouseInactive`), added when Orders was built. Orders reacts to them without copying
+  strings or referencing Inventory's internals; `ContractTests` keeps them in step with the errors.
+- **Receive and transfer take several lines.** One delivery is one receipt; every movement of it
+  points to the same receipt ID, which the use case returns. There is no Receipt aggregate.
+- **Transfer is all-or-nothing**, like Reserve: every short line is reported and nothing moves.
+- **RowVersion is a shadow property.** It exists in the EF model and the table, not in the domain
+  classes. Balances and reservations have one; warehouses, transfers and movements don't need one.
+- **No index on (`ReferenceType`, `ReferenceId`).** The movement's reference is an EF *complex
+  type* (like Catalog's `Money`), because a transfer's two movements share one reference object
+  and an *owned* type can belong to only one parent. EF Core 10 can't index complex-type columns.
+  No query needs the index yet; add it when one does.
+- **Two more CHECKs than the sketch:** `Priority >= 1` on warehouses and `QuantityChange <> 0`
+  on movements.
+- **Deadlock ordering is left to EF.** EF sorts the UPDATE statements of one save by table and
+  key, so two transactions touching the same balances lock them in the same order. A deadlock
+  that still happens is SQL error 1205, which the unit of work turns into a retry.
+
+### Concurrency, as it works in code
+
+| Situation | What stops it | What the caller sees |
+|---|---|---|
+| Two requests change the same balance | `RowVersion` → `ConcurrencyConflictException` | `UseCaseRunner` retries in a fresh scope |
+| Two receipts open the same new balance | Unique (`WarehouseId`, `ProductId`) | Turned into `ConcurrencyConflictException`: the retry finds the balance and adds to it |
+| Two reservations for one order | Unique `OrderId` | `UniqueConstraintViolationException("IX_Reservations_OrderId")` at the **caller's** commit: Orders must handle it |
+| Release and consume race | Reservation `RowVersion` | Retry; the second attempt sees the final status and returns its error |
+| Duplicate warehouse code / priority | Unique indexes | Same error as the check (`WarehouseCodeTaken` / `WarehousePriorityTaken`) |
+
+### Tests
+
+- `tests/Modules/StockFlow.Inventory.UnitTests`: domain tests and handler tests with in-memory fakes
+  (`Application/InventoryWorld.cs` builds every handler over one set of fakes).
+- `tests/StockFlow.IntegrationTests/Inventory`: real SQL Server (LocalDB). They cover round trips,
+  the movement-sum audit check, the row version rejecting a stale write, `UseCaseRunner` retrying
+  with fresh data, and the unique index stopping a second reservation for one order.
+
+### Commands
+
+```powershell
+dotnet ef migrations add <Name> --project src/Modules/Inventory/StockFlow.Inventory.Infrastructure --output-dir Persistence/Migrations
+dotnet ef database update --project src/Modules/Inventory/StockFlow.Inventory.Infrastructure
+```

@@ -21,6 +21,15 @@ public sealed class Warehouse : AggregateRoot<WarehouseId>
         IsActive = true;
     }
 
+    // For EF Core only: it creates the object empty, then fills it from the row.
+    // Private, so application code can't skip Register's checks. See Catalog's Product.
+#pragma warning disable CS8618 // Non-nullable members are set by EF Core right after construction.
+    private Warehouse()
+        : base(default!)
+    {
+    }
+#pragma warning restore CS8618
+
     /// <summary>Unique and permanent: it never changes after registration.</summary>
     public WarehouseCode Code { get; }
 

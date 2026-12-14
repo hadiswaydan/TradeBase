@@ -39,6 +39,14 @@ public sealed class InventoryMovement : Entity<MovementId>
         OccurredAt = occurredAt;
     }
 
+    // For EF Core only; see Warehouse.
+#pragma warning disable CS8618
+    private InventoryMovement()
+        : base(default!)
+    {
+    }
+#pragma warning restore CS8618
+
     public WarehouseId WarehouseId { get; }
 
     public ProductId ProductId { get; }

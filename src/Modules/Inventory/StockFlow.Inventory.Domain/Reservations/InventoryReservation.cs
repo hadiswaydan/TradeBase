@@ -41,6 +41,15 @@ public sealed class InventoryReservation : AggregateRoot<ReservationId>
         Status = ReservationStatus.Active;
     }
 
+    // For EF Core only; see Warehouse. EF fills _items from the ReservationItems table.
+#pragma warning disable CS8618
+    private InventoryReservation()
+        : base(default!)
+    {
+        _items = [];
+    }
+#pragma warning restore CS8618
+
     public OrderId OrderId { get; }
 
     public WarehouseId WarehouseId { get; }

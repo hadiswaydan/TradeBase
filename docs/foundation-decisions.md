@@ -182,8 +182,12 @@ designed to fit it.
   commit, so a failure in the second context can't leave the first one believing it saved.
 - A unique-index violation becomes `UniqueConstraintViolationException(constraintName)`, which
   use cases translate into their own error (D6).
-- **Not built yet:** the "retry the whole use case in a fresh scope" policy. Catalog has no row
-  versions, so it doesn't need it; Inventory will.
+- A row-version mismatch (`DbUpdateConcurrencyException`) or a deadlock (SQL error 1205) becomes
+  `ConcurrencyConflictException`.
+- **Retry, built with Inventory:** `UseCaseRunner` (BuildingBlocks.Infrastructure) runs a use case
+  in a new DI scope and, on `ConcurrencyConflictException`, throws the scope away and runs it again
+  from the start, up to 3 attempts. New scope = new DbContexts = fresh data. Hosts call use cases
+  through it; use cases know nothing about retries.
 
 ---
 

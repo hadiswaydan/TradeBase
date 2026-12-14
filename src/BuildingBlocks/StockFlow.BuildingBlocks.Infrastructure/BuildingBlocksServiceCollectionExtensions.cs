@@ -25,6 +25,7 @@ public static class BuildingBlocksServiceCollectionExtensions
         services.AddSingleton(new StoreSettings(new Currency(currencyCode)));
         services.AddScoped(_ => new DatabaseSession(connectionString));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<UseCaseRunner>();
         return services;
     }
 

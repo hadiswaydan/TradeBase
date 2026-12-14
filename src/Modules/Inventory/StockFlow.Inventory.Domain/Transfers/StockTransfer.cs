@@ -40,6 +40,15 @@ public sealed class StockTransfer : AggregateRoot<TransferId>
         CreatedAt = createdAt;
     }
 
+    // For EF Core only; see Warehouse.
+#pragma warning disable CS8618
+    private StockTransfer()
+        : base(default!)
+    {
+        _items = [];
+    }
+#pragma warning restore CS8618
+
     public WarehouseId SourceWarehouseId { get; }
 
     public WarehouseId DestinationWarehouseId { get; }

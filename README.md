@@ -3,9 +3,11 @@
 Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
 reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 
-> Status: **Catalog is complete** from domain to infrastructure (EF Core, SQL Server). The
-> **Inventory domain** is built. Shared persistence (unit of work, F5) exists. No HTTP endpoints
-> yet; other modules are still empty.
+> Status: **Catalog, Inventory and Orders are complete** from domain to infrastructure (EF Core,
+> SQL Server), including checkout (quote → accept → order + reservation in one transaction) and
+> the Worker job that expires unpaid orders. Shared persistence (unit of work, retry in a fresh
+> scope, F5) exists. No HTTP endpoints and no outbox yet; Payments, Fulfillment, Identity and
+> Notifications are still empty.
 
 ---
 
@@ -46,7 +48,7 @@ StockFlow/
 | **Domain** | Aggregates, entities, value objects, domain events, invariants. Pure C#. | SharedKernel only |
 | **Application** | Use cases (Checkout, CancelOrder…), ports/interfaces the use cases need. | own Domain, own Contracts, BuildingBlocks.Application, *other modules' Contracts* |
 | **Infrastructure** | EF Core configurations, repositories, SQL, external services. Implements Application's interfaces. | own Application, BuildingBlocks.Infrastructure |
-| **Contracts** | The module's **public API** for other modules: request/response DTOs, integration events, service interfaces (e.g. `IInventoryReservationService`). | SharedKernel only (C9) |
+| **Contracts** | The module's **public API** for other modules: request/response DTOs, integration events, service interfaces (e.g. `IInventoryService`). | SharedKernel only (C9) |
 
 **Why Contracts exists:** the spec says Orders may *ask* Inventory to reserve stock, but must not
 load `InventoryBalance` and change it. If `Orders.Application` referenced `Inventory.Application`
@@ -107,13 +109,14 @@ The test project exists but contains no tests yet.
 |---|---|
 | [docs/domain-decisions.md](docs/domain-decisions.md) | D1–D8: business rules the spec left open |
 | [docs/foundation-decisions.md](docs/foundation-decisions.md) | F1–F5: technical choices every module depends on |
-| [docs/modules/inventory.md](docs/modules/inventory.md) | Inventory module design and decisions I1–I4 |
+| [docs/modules/inventory.md](docs/modules/inventory.md) | Inventory module: design, decisions I1–I4, and what was built |
 | [docs/modules/catalog.md](docs/modules/catalog.md) | Catalog module, as built, and decisions C1–C9 |
+| [docs/modules/orders.md](docs/modules/orders.md) | Orders module and checkout: design as built, decisions O1–O8, known gaps |
 
 ## 7. Next steps (from the spec, section 9)
 
-1. Domain model: enums, value objects, aggregates, domain methods. No EF Core.
-2. Database model: keys, constraints, indexes, precision, concurrency (`RowVersion`).
-3. Architecture tests: turn section 4 into real tests (e.g. NetArchTest or ArchUnitNET).
-4. Inventory module: receipts, balances, movements, atomic reservation.
-5. Checkout use case: quote → accept → re-check → reserve + create order in one transaction.
+1. ~~Catalog module~~, ~~Inventory module~~ and ~~Orders module with checkout~~: done.
+2. Architecture tests: turn section 4 into real tests (e.g. NetArchTest or ArchUnitNET).
+3. Transactional outbox: write integration events in the same commit, dispatch from the Worker
+   (spec section 5; Orders design, section 10).
+4. Payments module (D5), which calls `IOrderService.ConfirmPaymentAsync`.

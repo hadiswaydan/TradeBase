@@ -1,5 +1,7 @@
 using StockFlow.BuildingBlocks.Infrastructure;
 using StockFlow.Catalog.Infrastructure;
+using StockFlow.Inventory.Infrastructure;
+using StockFlow.Orders.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,8 @@ var currency = builder.Configuration["Store:Currency"]
 
 builder.Services.AddStockFlowBuildingBlocks(connectionString, currency);
 builder.Services.AddCatalogModule();
+builder.Services.AddInventoryModule();
+builder.Services.AddOrdersModule();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
