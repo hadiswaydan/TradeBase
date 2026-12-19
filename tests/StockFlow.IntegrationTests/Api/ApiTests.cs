@@ -90,7 +90,7 @@ public sealed class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
     public async Task A_customer_can_check_out_and_cancel_and_the_stock_follows()
     {
         var admin = await api.AdministratorAsync();
-        var (productId, warehouseId) = await StockAProductAsync(admin, quantity: 5);
+        var (productId, warehouseId) = await ApiFactory.StockAProductAsync(admin, quantity: 5);
         var customer = await api.NewCustomerAsync();
 
         // Request a quote for 2 units.
@@ -109,13 +109,13 @@ public sealed class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
 
         var order = await customer.GetFromJsonAsync<OrderDetails>($"/api/orders/{orderId}");
         Assert.Equal("PendingPayment", order!.Status);
-        Assert.Equal(2, (await StockOfAsync(admin, warehouseId, productId)).Reserved);
+        Assert.Equal(2, (await ApiFactory.StockOfAsync(admin, warehouseId, productId)).Reserved);
 
         // Cancel it: the reservation is released.
         var cancelResponse = await customer.PostAsync($"/api/orders/{orderId}/cancel", content: null);
         Assert.Equal(HttpStatusCode.NoContent, cancelResponse.StatusCode);
 
-        var stock = await StockOfAsync(admin, warehouseId, productId);
+        var stock = await ApiFactory.StockOfAsync(admin, warehouseId, productId);
         Assert.Equal(0, stock.Reserved);
         Assert.Equal(5, stock.Available);
     }
@@ -124,17 +124,12 @@ public sealed class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
     public async Task Another_customers_order_answers_404_as_if_it_did_not_exist()
     {
         var admin = await api.AdministratorAsync();
-        var (productId, _) = await StockAProductAsync(admin, quantity: 1);
+        var (productId, _) = await ApiFactory.StockAProductAsync(admin, quantity: 1);
         var owner = await api.NewCustomerAsync();
-        var quoteResponse = await owner.PostAsJsonAsync(
-            "/api/quotes",
-            new RequestQuoteRequest([new CheckoutLineInput(productId, 1)]));
-        var quote = await quoteResponse.Content.ReadFromJsonAsync<QuoteDetails>();
-        var acceptResponse = await owner.PostAsync($"/api/quotes/{quote!.QuoteId}/accept", content: null);
-        var accepted = await acceptResponse.Content.ReadFromJsonAsync<AcceptQuoteResponse>();
+        var orderId = await ApiFactory.PlaceOrderAsync(owner, productId, quantity: 1);
 
         var stranger = await api.NewCustomerAsync();
-        var response = await stranger.GetAsync($"/api/orders/{accepted!.OrderId}");
+        var response = await stranger.GetAsync($"/api/orders/{orderId}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("Orders.OrderNotFound", await ApiFactory.ReadErrorCodeAsync(response));
@@ -149,43 +144,5 @@ public sealed class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
     public void Each_error_kind_has_one_status_code(ErrorKind kind, int expected)
     {
         Assert.Equal(expected, ApiController.StatusCodeFor(kind));
-    }
-
-    /// <summary>As an administrator: a new category, product and warehouse, and a delivery of the product.</summary>
-    private static async Task<(Guid ProductId, Guid WarehouseId)> StockAProductAsync(HttpClient admin, int quantity)
-    {
-        var unique = ApiFactory.Unique();
-
-        var category = await PostForIdAsync(admin, "/api/categories", new CreateCategoryCommand("Category " + unique, "For an API test"));
-        var productId = await PostForIdAsync(
-            admin,
-            "/api/products",
-            new CreateProductCommand("SKU-" + unique, "Product " + unique, "For an API test", 10.00m, category));
-        var warehouseId = await PostForIdAsync(
-            admin,
-            "/api/warehouses",
-            new RegisterWarehouseCommand("WH-" + unique, "Warehouse " + unique, ApiFactory.NextPriority()));
-
-        var receipt = await admin.PostAsJsonAsync(
-            $"/api/warehouses/{warehouseId}/receipts",
-            new ReceiveStockRequest([new StockLineInput(productId, quantity)]));
-        receipt.EnsureSuccessStatusCode();
-
-        return (productId, warehouseId);
-    }
-
-    private static async Task<Guid> PostForIdAsync<T>(HttpClient client, string url, T body)
-    {
-        var response = await client.PostAsJsonAsync(url, body);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-
-        var created = await response.Content.ReadFromJsonAsync<IdResponse>();
-        return created!.Id;
-    }
-
-    private static async Task<StockLevel> StockOfAsync(HttpClient admin, Guid warehouseId, Guid productId)
-    {
-        var levels = await admin.GetFromJsonAsync<List<StockLevel>>($"/api/warehouses/{warehouseId}/stock");
-        return Assert.Single(levels!, level => level.ProductId == productId);
     }
 }

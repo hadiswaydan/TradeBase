@@ -119,23 +119,49 @@ Content-Type: application/json
 POST {{HostAddress}}/api/quotes/{{quote.response.body.$.quoteId}}/accept
 Authorization: Bearer {{customerToken}}
 
-### 11. The order, waiting for payment
+### 11. The order, waiting for payment (15 minutes)
 GET {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}
 Authorization: Bearer {{customerToken}}
 
-### 12. The stock: 3 of the 10 are now reserved
+### 12. ...the first try is declined: 200 with "status": "Failed", and the order stays pending
+# Each try has its own Idempotency-Key. Resending this exact request returns the same answer.
+POST {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}/payment/attempts
+Authorization: Bearer {{customerToken}}
+Idempotency-Key: try-1-{{accept.response.body.$.orderId}}
+Content-Type: application/json
+
+{
+  "paymentToken": "sim_declined"
+}
+
+### 13. ...the second try, with a new key, succeeds and confirms the order
+POST {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}/payment/attempts
+Authorization: Bearer {{customerToken}}
+Idempotency-Key: try-2-{{accept.response.body.$.orderId}}
+Content-Type: application/json
+
+{
+  "paymentToken": "sim_success"
+}
+
+### 14. The payment, with both attempts
+GET {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}/payment
+Authorization: Bearer {{customerToken}}
+
+### 15. The order is now Confirmed
+GET {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}
+Authorization: Bearer {{customerToken}}
+
+### 16. The stock: 3 of the 10 stay reserved until the goods ship
 GET {{HostAddress}}/api/warehouses/{{warehouse.response.body.$.id}}/stock
 Authorization: Bearer {{adminToken}}
 
-### 13. The customer changes their mind
-POST {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}/cancel
-Authorization: Bearer {{customerToken}}
-
-### 14. Their order list
+### 17. Their order list
+# (Cancelling, POST /api/orders/{id}/cancel, works only before paying.)
 GET {{HostAddress}}/api/orders
 Authorization: Bearer {{customerToken}}
 
-### 15. A wrong password: 401, with "code": "Identity.InvalidCredentials"
+### 18. A wrong password: 401, with "code": "Identity.InvalidCredentials"
 POST {{HostAddress}}/api/account/sign-in
 Content-Type: application/json
 

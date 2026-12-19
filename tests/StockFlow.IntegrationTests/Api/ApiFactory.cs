@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -5,10 +6,20 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using StockFlow.Api.Controllers.Inventory;
+using StockFlow.Api.Controllers.Orders;
+using StockFlow.Api.Http;
 using StockFlow.Api.Startup;
+using StockFlow.Catalog.Application.Categories;
+using StockFlow.Catalog.Application.Products;
 using StockFlow.Catalog.Infrastructure.Persistence;
 using StockFlow.Identity.Application.Customers;
 using StockFlow.Identity.Application.SignIn;
+using StockFlow.Inventory.Application.Abstractions;
+using StockFlow.Inventory.Application.Stock;
+using StockFlow.Inventory.Application.Warehouses;
+using StockFlow.Orders.Application.Abstractions;
+using StockFlow.Orders.Application.Checkout;
 
 namespace StockFlow.IntegrationTests.Api;
 
@@ -92,6 +103,59 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         response.EnsureSuccessStatusCode();
 
         return await SignedInAsync(email);
+    }
+
+    /// <summary>As an administrator: a new category, product and warehouse, and a delivery of the product.</summary>
+    public static async Task<(Guid ProductId, Guid WarehouseId)> StockAProductAsync(HttpClient admin, int quantity)
+    {
+        var unique = Unique();
+
+        var category = await PostForIdAsync(admin, "/api/categories", new CreateCategoryCommand("Category " + unique, "For an API test"));
+        var productId = await PostForIdAsync(
+            admin,
+            "/api/products",
+            new CreateProductCommand("SKU-" + unique, "Product " + unique, "For an API test", 10.00m, category));
+        var warehouseId = await PostForIdAsync(
+            admin,
+            "/api/warehouses",
+            new RegisterWarehouseCommand("WH-" + unique, "Warehouse " + unique, NextPriority()));
+
+        var receipt = await admin.PostAsJsonAsync(
+            $"/api/warehouses/{warehouseId}/receipts",
+            new ReceiveStockRequest([new StockLineInput(productId, quantity)]));
+        receipt.EnsureSuccessStatusCode();
+
+        return (productId, warehouseId);
+    }
+
+    public static async Task<Guid> PostForIdAsync<T>(HttpClient client, string url, T body)
+    {
+        var response = await client.PostAsJsonAsync(url, body);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var created = await response.Content.ReadFromJsonAsync<IdResponse>();
+        return created!.Id;
+    }
+
+    public static async Task<StockLevel> StockOfAsync(HttpClient admin, Guid warehouseId, Guid productId)
+    {
+        var levels = await admin.GetFromJsonAsync<List<StockLevel>>($"/api/warehouses/{warehouseId}/stock");
+        return Assert.Single(levels!, level => level.ProductId == productId);
+    }
+
+    /// <summary>As a customer: quote these units of the product and accept. Returns the new order's ID.</summary>
+    public static async Task<Guid> PlaceOrderAsync(HttpClient customer, Guid productId, int quantity)
+    {
+        var quoteResponse = await customer.PostAsJsonAsync(
+            "/api/quotes",
+            new RequestQuoteRequest([new CheckoutLineInput(productId, quantity)]));
+        Assert.Equal(HttpStatusCode.Created, quoteResponse.StatusCode);
+        var quote = await quoteResponse.Content.ReadFromJsonAsync<QuoteDetails>();
+
+        var acceptResponse = await customer.PostAsync($"/api/quotes/{quote!.QuoteId}/accept", content: null);
+        Assert.Equal(HttpStatusCode.Created, acceptResponse.StatusCode);
+        var accepted = await acceptResponse.Content.ReadFromJsonAsync<AcceptQuoteResponse>();
+        return accepted!.OrderId!.Value;
     }
 
     /// <summary>The <c>code</c> field of a ProblemDetails response: what clients rely on.</summary>

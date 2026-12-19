@@ -7,6 +7,7 @@ using StockFlow.Identity.Infrastructure;
 using StockFlow.Identity.Infrastructure.Tokens;
 using StockFlow.Inventory.Infrastructure;
 using StockFlow.Orders.Infrastructure;
+using StockFlow.Payments.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,7 @@ builder.Services.AddStockFlowBuildingBlocks(connectionString, currency);
 builder.Services.AddCatalogModule();
 builder.Services.AddInventoryModule();
 builder.Services.AddOrdersModule();
+builder.Services.AddPaymentsModule();
 builder.Services.AddIdentityModule(jwt);
 
 builder.Services.AddStockFlowAuthentication(jwt);

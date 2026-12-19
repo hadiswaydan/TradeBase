@@ -3,12 +3,12 @@
 Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
 reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 
-> Status: **Catalog, Inventory, Orders and Identity are complete** from domain to infrastructure
-> (EF Core, SQL Server), including checkout (quote → accept → order + reservation in one
-> transaction), the Worker job that expires unpaid orders, and sign-in with ASP.NET Core
-> Identity and JWT access tokens. Shared persistence (unit of work, retry in a fresh scope, F5)
-> exists, and an HTTP API exposes all four modules ([docs/api.md](docs/api.md)). No outbox yet;
-> Payments, Fulfillment and Notifications are still empty.
+> Status: **Catalog, Inventory, Orders, Identity and Payments are complete** from domain to
+> infrastructure (EF Core, SQL Server), including checkout (quote → accept → order + reservation
+> in one transaction), simulated payments that confirm the order, the Worker job that expires
+> unpaid orders, and sign-in with ASP.NET Core Identity and JWT access tokens. Shared persistence
+> (unit of work, retry in a fresh scope, F5) exists, and an HTTP API exposes all five modules
+> ([docs/api.md](docs/api.md)). No outbox yet; Fulfillment and Notifications are still empty.
 
 ---
 
@@ -114,16 +114,18 @@ The test project exists but contains no tests yet.
 | [docs/modules/catalog.md](docs/modules/catalog.md) | Catalog module, as built, and decisions C1–C9 |
 | [docs/modules/orders.md](docs/modules/orders.md) | Orders module and checkout: design as built, decisions O1–O8, known gaps |
 | [docs/modules/identity.md](docs/modules/identity.md) | Identity module: users, customer accounts, employees, tokens; decisions ID1–ID8, known gaps |
+| [docs/modules/payments.md](docs/modules/payments.md) | Payments module: payments, attempts, idempotency, the simulated provider; decisions P1–P5, known gaps |
 | [docs/api.md](docs/api.md) | HTTP API: endpoints, who may call them, error responses; decisions A1–A5, known gaps |
 
 ## 7. Next steps (from the spec, section 9)
 
 1. ~~Catalog module~~, ~~Inventory module~~, ~~Orders module with checkout~~, ~~Identity
-   module~~ and ~~HTTP endpoints~~: done.
+   module~~, ~~HTTP endpoints~~ and ~~Payments module~~: done.
 2. Architecture tests: turn section 4 into real tests (e.g. NetArchTest or ArchUnitNET).
 3. Transactional outbox: write integration events in the same commit, dispatch from the Worker
    (spec section 5; Orders design, section 10).
-4. Payments module (D5), which calls `IOrderService.ConfirmPaymentAsync`.
+4. Fulfillment module (D2): shipments, which consume the reservation and move the order to
+   Processing, Shipped and Delivered.
 
 ## 8. Running the API locally
 

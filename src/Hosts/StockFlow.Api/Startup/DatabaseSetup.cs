@@ -7,6 +7,7 @@ using StockFlow.Identity.Contracts;
 using StockFlow.Identity.Infrastructure.Persistence;
 using StockFlow.Inventory.Infrastructure.Persistence;
 using StockFlow.Orders.Infrastructure.Persistence;
+using StockFlow.Payments.Infrastructure.Persistence;
 using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Api.Startup;
@@ -49,6 +50,7 @@ public static class DatabaseSetup
         await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<InventoryDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<PaymentsDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<IdentityModuleDbContext>().Database.MigrateAsync();
     }
 

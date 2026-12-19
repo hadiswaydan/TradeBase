@@ -1,6 +1,6 @@
 # HTTP API
 
-Status: **built** for Identity, Catalog, Inventory and Orders, with end-to-end tests
+Status: **built** for Identity, Catalog, Inventory, Orders and Payments, with end-to-end tests
 (`tests/StockFlow.IntegrationTests/Api`). Written after the code, so it describes what exists.
 
 ---
@@ -76,7 +76,7 @@ kind of user* may call an endpoint; the use case still checks *which* order or q
 | Change products and categories | | | | ✓ |
 | Warehouses: list, stock, movements, receive, transfer | | | ✓ | ✓ |
 | Warehouses: register, update, activate, deactivate | | | | ✓ |
-| Quotes and orders (always their own) | | ✓ | | |
+| Quotes, orders and paying them (always their own) | | ✓ | | |
 | Customer accounts, employees | | | | ✓ |
 
 Administrators can do warehouse work too: the WarehouseStaff policy accepts both roles.
@@ -137,22 +137,31 @@ command. That way an ID can't be given twice, once in the URL and once in the bo
 | `GET /api/orders?page=&pageSize=` | Customer | List my orders | 200 |
 | `GET /api/orders/{id}` | Customer | Get order | 200 |
 | `POST /api/orders/{id}/cancel` | Customer | Cancel order | 204 |
+| `POST /api/orders/{id}/payment/attempts` | Customer | Pay order (`Idempotency-Key` header) | 200, attempt Succeeded or Failed |
+| `GET /api/orders/{id}/payment` | Customer | Get payment with its attempts | 200 |
 
 **Accepting a quote has two successful answers.** If prices and stock still match, the order is
 placed: 201, with the order's URL in `Location`. If something changed, nothing is placed and the
 answer is 200 with a refreshed quote (O5); the customer looks at it and accepts that one.
 Neither is an error: the customer did nothing wrong.
 
+**Paying has the same shape** ([Payments, P4](modules/payments.md#7-module-decisions)): a declined
+card is 200 with `"status": "Failed"`, because the attempt was made and recorded. Send a new
+`Idempotency-Key` for each try and the same one when resending; the same key always gets the
+same answer and is never charged twice.
+
 Not exposed, on purpose: reserve, release and consume stock (Orders and Fulfillment call them
-through `IInventoryService`), confirm payment and the fulfillment steps (Payments and
-Fulfillment will call them through `IOrderService`), and expiring orders (the Worker).
+through `IInventoryService`), confirming an order (Payments does it when a payment succeeds)
+and the fulfillment steps (Fulfillment will call them through `IOrderService`), and expiring
+orders (the Worker).
 
 ---
 
 ## 4. Trying it
 
 `src/Hosts/StockFlow.Api/StockFlow.Api.http` walks through the whole flow: the administrator
-sets up a product and a warehouse with stock, a customer registers, gets a quote and orders.
+sets up a product and a warehouse with stock, a customer registers, gets a quote, orders and
+pays (once declined, then successfully).
 Visual Studio, Rider and VS Code (REST Client) can run it; each request reuses the token and
 IDs from the earlier answers. Set up user secrets first (README, section 8).
 
@@ -162,8 +171,7 @@ The API description is at `/openapi/v1.json` in Development.
 
 ## 5. Not done yet (known gaps)
 
-- **Paying.** Payments doesn't exist yet, so an order stays PendingPayment until the Worker
-  expires it after 15 minutes.
+- **Shipping.** Fulfillment doesn't exist yet, so a paid order stays Confirmed.
 - **A browsable API page.** Only the OpenAPI JSON is served. A UI (Scalar or Swagger UI) is
   one package and one line away, with a bearer-token field.
 - **Reading one employee, category, receipt or transfer.** No use case needs it yet, so
