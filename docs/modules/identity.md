@@ -126,8 +126,8 @@ The token carries:
 | `jti` | A unique token ID |
 
 `Identity.Contracts` holds the names (`IdentityRoles`, `IdentityClaims`) and two helpers,
-`User.GetUserId()` and `User.GetCustomerId()`, for endpoints. Orders' handlers will take their
-`CustomerId` input from `GetCustomerId()` (O8).
+`User.GetUserId()` and `User.GetCustomerId()`, for endpoints. The Orders controllers pass
+`GetCustomerId()` to the handlers as their `CustomerId` input (O8, A4).
 
 The API host checks every token (`Api/Authentication/AuthenticationSetup.cs`) with
 `JwtSettings.CreateValidationParameters()`, the same settings Identity signs with, and defines
@@ -239,10 +239,6 @@ know why they can't sign in.
 
 ## 9. Not done yet (known gaps)
 
-- **HTTP endpoints.** Register, sign in, "me", and the administrator screens. No module has
-  endpoints yet; the handlers and the token checking are ready for them.
-- **The first administrator.** Only an administrator can create employees, so the first one
-  needs a seeding step (a command-line option or a startup task reading user secrets).
 - **Revoking tokens.** A suspended customer or a changed password doesn't end tokens already
   issued. Options: refresh tokens with short access tokens, or checking Identity's security
   stamp on each request.

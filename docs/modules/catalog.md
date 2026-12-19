@@ -1,7 +1,7 @@
 # Catalog module
 
-Status: **built**, from domain to infrastructure, with unit and integration tests. No HTTP
-endpoints yet. Written after the code, so it describes what exists.
+Status: **built**, from domain to infrastructure, with unit and integration tests. Its HTTP
+endpoints are in the API host ([API](../api.md)). Written after the code, so it describes what exists.
 
 ---
 

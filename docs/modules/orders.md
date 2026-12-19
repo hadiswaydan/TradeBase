@@ -270,8 +270,6 @@ dotnet ef database update --project src/Modules/Orders/StockFlow.Orders.Infrastr
   No outbox exists yet, and nothing would consume the message, so the order raises no domain
   events for now (as in Catalog, F4). It needs a `BuildingBlocks` outbox table written during
   `UnitOfWork.CommitAsync`, and a Worker dispatcher.
-- **HTTP endpoints.** No module has any yet. The handlers are ready to be called from them
-  through `UseCaseRunner`.
 - **Readable order numbers** (`SF-2026-000123`, F2): not needed by any use case yet.
 
 ---

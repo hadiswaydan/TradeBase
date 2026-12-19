@@ -1,3 +1,145 @@
-@StockFlow.Api_HostAddress = http://localhost:5195
+# The whole checkout flow, one request at a time (docs/api.md, section 4).
+# Start the API first (README, section 8), then send the requests in order: each one reuses the
+# token or ID from an earlier answer.
+#
+# Running it twice? Registering the same email, SKU, category or warehouse again answers
+# 409 Conflict. Change the values below to start over.
 
-# Add requests here as endpoints are built.
+@HostAddress = http://localhost:5195
+
+# The administrator from your user secrets (Identity:FirstAdministrator). Local only:
+# don't put a real password here.
+@adminEmail = admin@stockflow.local
+@adminPassword = change-me-to-your-local-password
+
+@customerEmail = buyer1@example.test
+@customerPassword = correct horse battery
+
+### 1. The administrator signs in
+# @name adminSignIn
+POST {{HostAddress}}/api/account/sign-in
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+###
+@adminToken = {{adminSignIn.response.body.$.accessToken}}
+
+### 2. ...creates a category
+# @name category
+POST {{HostAddress}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Keyboards",
+  "description": "Mechanical and membrane keyboards"
+}
+
+### 3. ...a product in it
+# @name product
+POST {{HostAddress}}/api/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "sku": "KB-001",
+  "name": "Mechanical keyboard",
+  "description": "Full size, brown switches",
+  "price": 89.90,
+  "categoryId": "{{category.response.body.$.id}}"
+}
+
+### 4. ...a warehouse
+# @name warehouse
+POST {{HostAddress}}/api/warehouses
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "AMS-1",
+  "name": "Amsterdam",
+  "priority": 1
+}
+
+### 5. ...and receives 10 keyboards there
+POST {{HostAddress}}/api/warehouses/{{warehouse.response.body.$.id}}/receipts
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "lines": [
+    { "productId": "{{product.response.body.$.id}}", "quantity": 10 }
+  ]
+}
+
+### 6. Anyone can browse the catalog, no token needed
+GET {{HostAddress}}/api/products
+
+### 7. A customer registers...
+POST {{HostAddress}}/api/account/register
+Content-Type: application/json
+
+{
+  "email": "{{customerEmail}}",
+  "password": "{{customerPassword}}",
+  "companyName": "Buyer One Ltd"
+}
+
+### 8. ...and signs in
+# @name customerSignIn
+POST {{HostAddress}}/api/account/sign-in
+Content-Type: application/json
+
+{
+  "email": "{{customerEmail}}",
+  "password": "{{customerPassword}}"
+}
+
+###
+@customerToken = {{customerSignIn.response.body.$.accessToken}}
+
+### 9. ...asks for a quote: 3 keyboards
+# @name quote
+POST {{HostAddress}}/api/quotes
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "lines": [
+    { "productId": "{{product.response.body.$.id}}", "quantity": 3 }
+  ]
+}
+
+### 10. ...accepts it: 201 and an order, or 200 and a refreshed quote
+# @name accept
+POST {{HostAddress}}/api/quotes/{{quote.response.body.$.quoteId}}/accept
+Authorization: Bearer {{customerToken}}
+
+### 11. The order, waiting for payment
+GET {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}
+Authorization: Bearer {{customerToken}}
+
+### 12. The stock: 3 of the 10 are now reserved
+GET {{HostAddress}}/api/warehouses/{{warehouse.response.body.$.id}}/stock
+Authorization: Bearer {{adminToken}}
+
+### 13. The customer changes their mind
+POST {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}/cancel
+Authorization: Bearer {{customerToken}}
+
+### 14. Their order list
+GET {{HostAddress}}/api/orders
+Authorization: Bearer {{customerToken}}
+
+### 15. A wrong password: 401, with "code": "Identity.InvalidCredentials"
+POST {{HostAddress}}/api/account/sign-in
+Content-Type: application/json
+
+{
+  "email": "{{customerEmail}}",
+  "password": "not the password"
+}

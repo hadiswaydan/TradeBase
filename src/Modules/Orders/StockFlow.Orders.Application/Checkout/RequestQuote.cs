@@ -13,7 +13,7 @@ namespace StockFlow.Orders.Application.Checkout;
 /// <summary>One product and quantity the customer wants, as primitives from the API.</summary>
 public sealed record CheckoutLineInput(Guid ProductId, int Quantity);
 
-/// <param name="CustomerId">From the signed-in user, once Identity exists; never from the request body.</param>
+/// <param name="CustomerId">From the signed-in user's token (A4); never from the request body.</param>
 public sealed record RequestQuoteCommand(Guid CustomerId, IReadOnlyList<CheckoutLineInput> Lines);
 
 public sealed class RequestQuoteValidator : AbstractValidator<RequestQuoteCommand>

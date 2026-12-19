@@ -1,4 +1,6 @@
 using StockFlow.Api.Authentication;
+using StockFlow.Api.Http;
+using StockFlow.Api.Startup;
 using StockFlow.BuildingBlocks.Infrastructure;
 using StockFlow.Catalog.Infrastructure;
 using StockFlow.Identity.Infrastructure;
@@ -27,14 +29,21 @@ builder.Services.AddIdentityModule(jwt);
 builder.Services.AddStockFlowAuthentication(jwt);
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Every error response is a ProblemDetails body (F1): failed results (ApiController), a
+// concurrency conflict that outlived its retries (409), bugs (500), and bare 401/403s.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConcurrencyConflictHandler>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
+    // The API description, at /openapi/v1.json.
     app.MapOpenApi();
 }
 
@@ -46,4 +55,10 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+// Migrations and the first administrator, when configured (A5).
+await app.PrepareDatabaseAsync();
+
+await app.RunAsync();
+
+/// <summary>Public so the API tests can start the app with WebApplicationFactory.</summary>
+public partial class Program;
