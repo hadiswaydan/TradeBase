@@ -63,9 +63,13 @@ public sealed class AcceptQuoteHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var quote = command.QuoteId == Guid.Empty
-            ? null
-            : await quotes.GetByIdAsync(new QuoteId(command.QuoteId), cancellationToken);
+        if (command.QuoteId == Guid.Empty)
+        {
+            return OrdersApplicationErrors.QuoteNotFound(command.QuoteId);
+        }
+
+        // Someone else's quote looks like it doesn't exist (O8).
+        var quote = await quotes.GetByIdAsync(new QuoteId(command.QuoteId), cancellationToken);
         if (quote is null || quote.CustomerId.Value != command.CustomerId)
         {
             return OrdersApplicationErrors.QuoteNotFound(command.QuoteId);
@@ -103,23 +107,16 @@ public sealed class AcceptQuoteHandler(
         }
 
         // Step 5.
-        var order = Order.Place(
-            quote.CustomerId,
-            quote.WarehouseId,
-            quote.Id,
-            quote.OfferedLines
-                .Select(line => new OrderLine(line.ProductId, line.Sku, line.ProductName, line.UnitPrice, line.Offered))
-                .ToList(),
-            now);
+        var orderLines = quote.OfferedLines
+            .Select(line => new OrderLine(line.ProductId, line.Sku, line.ProductName, line.UnitPrice, line.Offered))
+            .ToList();
+        var order = Order.Place(quote.CustomerId, quote.WarehouseId, quote.Id, orderLines, now);
 
         // The reservation expires with the order's payment deadline; Orders' deadline is the
         // one that counts (D3).
+        var stockLines = order.Items.Select(item => new StockLine(item.ProductId, item.Quantity)).ToList();
         var reserved = await inventory.ReserveStockAsync(
-            order.Id,
-            order.WarehouseId,
-            order.Items.Select(item => new StockLine(item.ProductId, item.Quantity)).ToList(),
-            order.PaymentDeadline,
-            cancellationToken);
+            order.Id, order.WarehouseId, stockLines, order.PaymentDeadline, cancellationToken);
         if (reserved.IsFailure)
         {
             // Our step 3 read said yes, Inventory's own check (a moment later) said no: someone

@@ -33,14 +33,14 @@ public static class InventoryApplicationErrors
         Error.Conflict("Inventory.ReservationAlreadyExists", $"Order {orderId} already has a reservation.");
 
     /// <summary>One error listing every short line, with the same code as the domain's single-line error.</summary>
-    public static Error InsufficientStock(WarehouseId warehouseId, IEnumerable<Shortage> shortages) =>
-        Error.BusinessRule(
-            InventoryErrors.InsufficientStockCode,
-            string.Join(
-                " ",
-                shortages.Select(shortage => InventoryErrors
-                    .InsufficientStock(warehouseId, shortage.ProductId, shortage.Requested, shortage.Available)
-                    .Message)));
+    public static Error InsufficientStock(WarehouseId warehouseId, IEnumerable<Shortage> shortages)
+    {
+        var messages = shortages.Select(shortage => InventoryErrors
+            .InsufficientStock(warehouseId, shortage.ProductId, shortage.Requested, shortage.Available)
+            .Message);
+
+        return Error.BusinessRule(InventoryErrors.InsufficientStockCode, string.Join(" ", messages));
+    }
 }
 
 /// <summary>A line that can't be met: how much was asked for and how much is available now.</summary>

@@ -32,13 +32,14 @@ internal static class CheckoutData
             return OrdersApplicationErrors.ProductsNotFound(unknown);
         }
 
-        IReadOnlyList<RequestedProduct> requested = lines
-            .Select(line =>
-            {
-                var product = byId[line.ProductId];
-                return new RequestedProduct(product.ProductId, product.Sku, product.Name, product.Price, product.IsOrderable, line.Quantity);
-            })
-            .ToList();
+        var requested = new List<RequestedProduct>();
+        foreach (var line in lines)
+        {
+            var product = byId[line.ProductId];
+            requested.Add(new RequestedProduct(
+                product.ProductId, product.Sku, product.Name, product.Price, product.IsOrderable, line.Quantity));
+        }
+
         return Result<IReadOnlyList<RequestedProduct>>.Success(requested);
     }
 

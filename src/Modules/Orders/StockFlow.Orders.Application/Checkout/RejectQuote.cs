@@ -14,9 +14,12 @@ public sealed class RejectQuoteHandler(IQuoteRepository quotes, IUnitOfWork unit
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var quote = command.QuoteId == Guid.Empty
-            ? null
-            : await quotes.GetByIdAsync(new QuoteId(command.QuoteId), cancellationToken);
+        if (command.QuoteId == Guid.Empty)
+        {
+            return OrdersApplicationErrors.QuoteNotFound(command.QuoteId);
+        }
+
+        var quote = await quotes.GetByIdAsync(new QuoteId(command.QuoteId), cancellationToken);
         if (quote is null || quote.CustomerId.Value != command.CustomerId)
         {
             return OrdersApplicationErrors.QuoteNotFound(command.QuoteId);

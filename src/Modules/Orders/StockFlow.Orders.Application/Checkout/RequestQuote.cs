@@ -58,17 +58,15 @@ public sealed class RequestQuoteHandler(
             return validation.Error;
         }
 
-        var lines = command.Lines.Select(line => (new ProductId(line.ProductId), line.Quantity)).ToList();
+        var lines = command.Lines.Select(line => (ProductId: new ProductId(line.ProductId), line.Quantity)).ToList();
         var requested = await CheckoutData.DescribeAsync(catalog, lines, cancellationToken);
         if (requested.IsFailure)
         {
             return requested.Error;
         }
 
-        var availability = await CheckoutData.AvailabilityAsync(
-            inventory,
-            lines.Select(line => line.Item1).ToList(),
-            cancellationToken);
+        var productIds = lines.Select(line => line.ProductId).ToList();
+        var availability = await CheckoutData.AvailabilityAsync(inventory, productIds, cancellationToken);
 
         var quote = CheckoutQuote.Prepare(new CustomerId(command.CustomerId), requested.Value, availability, clock.GetUtcNow());
         if (quote.IsFailure)

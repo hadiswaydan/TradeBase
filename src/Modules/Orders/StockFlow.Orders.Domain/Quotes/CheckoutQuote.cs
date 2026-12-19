@@ -164,12 +164,26 @@ public sealed class CheckoutQuote : AggregateRoot<QuoteId>
             return false;
         }
 
-        var products = current.ToDictionary(product => product.ProductId);
-        return OfferedLines.All(line =>
-            products.TryGetValue(line.ProductId, out var product)
-            && product.IsOrderable
-            && product.UnitPrice == line.UnitPrice
-            && stockNow.AvailableOf(line.ProductId) >= line.Offered);
+        foreach (var line in OfferedLines)
+        {
+            var product = current.FirstOrDefault(product => product.ProductId == line.ProductId);
+            if (product is null || !product.IsOrderable)
+            {
+                return false;
+            }
+
+            if (product.UnitPrice != line.UnitPrice)
+            {
+                return false;
+            }
+
+            if (stockNow.AvailableOf(line.ProductId) < line.Offered)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>What the customer originally asked for, to prepare a refreshed quote from.</summary>

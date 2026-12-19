@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace StockFlow.BuildingBlocks.Infrastructure.Persistence;
 
@@ -15,7 +16,7 @@ namespace StockFlow.BuildingBlocks.Infrastructure.Persistence;
 /// </remarks>
 public sealed class DatabaseSession : IAsyncDisposable
 {
-    private readonly List<ModuleDbContext> _contexts = [];
+    private readonly List<DbContext> _contexts = [];
 
     public DatabaseSession(string connectionString)
     {
@@ -26,13 +27,19 @@ public sealed class DatabaseSession : IAsyncDisposable
     public DbConnection Connection { get; }
 
     /// <summary>The module contexts created in this scope, in creation order.</summary>
-    public IReadOnlyList<ModuleDbContext> Contexts => _contexts;
+    public IReadOnlyList<DbContext> Contexts => _contexts;
 
     public ValueTask DisposeAsync() => Connection.DisposeAsync();
 
-    /// <summary>Called by <see cref="ModuleDbContext"/>'s constructor.</summary>
-    internal void Enlist(ModuleDbContext context)
+    /// <summary>
+    /// Adds a context to the ones the unit of work saves. <see cref="ModuleDbContext"/>'s
+    /// constructor calls it. A context that must derive from another base class, like Identity's
+    /// (which derives from ASP.NET Core Identity's <c>IdentityDbContext</c>), calls it itself.
+    /// </summary>
+    public void Enlist(DbContext context)
     {
+        ArgumentNullException.ThrowIfNull(context);
+
         if (!_contexts.Contains(context))
         {
             _contexts.Add(context);

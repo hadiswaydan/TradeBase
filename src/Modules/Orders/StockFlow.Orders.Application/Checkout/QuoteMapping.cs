@@ -9,8 +9,14 @@ namespace StockFlow.Orders.Application.Checkout;
 /// </summary>
 public static class QuoteMapping
 {
-    public static QuoteDetails ToDetails(this CheckoutQuote quote) =>
-        new(
+    public static QuoteDetails ToDetails(this CheckoutQuote quote)
+    {
+        var lines = quote.Lines
+            .Select(line => new QuoteLineDetails(
+                line.ProductId.Value, line.Sku, line.ProductName, line.UnitPrice.Amount, line.Requested, line.Offered))
+            .ToList();
+
+        return new QuoteDetails(
             quote.Id.Value,
             quote.CustomerId.Value,
             quote.WarehouseId.Value,
@@ -21,13 +27,6 @@ public static class QuoteMapping
             quote.SupersededBy?.Value,
             quote.OfferedTotal.Amount,
             quote.OfferedTotal.Currency.Code,
-            quote.Lines
-                .Select(line => new QuoteLineDetails(
-                    line.ProductId.Value,
-                    line.Sku,
-                    line.ProductName,
-                    line.UnitPrice.Amount,
-                    line.Requested,
-                    line.Offered))
-                .ToList());
+            lines);
+    }
 }

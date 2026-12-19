@@ -26,7 +26,12 @@ public sealed class ExpireOrderHandler(
 {
     public async Task<Result<bool>> HandleAsync(Guid orderId, CancellationToken cancellationToken)
     {
-        var order = orderId == Guid.Empty ? null : await orders.GetByIdAsync(new OrderId(orderId), cancellationToken);
+        if (orderId == Guid.Empty)
+        {
+            return OrdersApplicationErrors.OrderNotFound(orderId);
+        }
+
+        var order = await orders.GetByIdAsync(new OrderId(orderId), cancellationToken);
         if (order is null)
         {
             return OrdersApplicationErrors.OrderNotFound(orderId);

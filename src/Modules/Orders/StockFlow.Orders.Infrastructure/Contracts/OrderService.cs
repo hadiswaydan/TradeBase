@@ -26,16 +26,14 @@ internal sealed class OrderService(
     public async Task<OrderInfo?> GetOrderAsync(OrderId orderId, CancellationToken cancellationToken)
     {
         var order = await orders.GetByIdAsync(orderId, cancellationToken);
-        return order is null
-            ? null
-            : new OrderInfo(
-                order.Id,
-                order.CustomerId,
-                order.WarehouseId,
-                ToContract(order.Status),
-                order.Total,
-                order.PaymentDeadline,
-                order.Items.Select(item => new OrderLineInfo(item.Id.Value, item.ProductId, item.Quantity)).ToList());
+        if (order is null)
+        {
+            return null;
+        }
+
+        var lines = order.Items.Select(item => new OrderLineInfo(item.Id.Value, item.ProductId, item.Quantity)).ToList();
+        return new OrderInfo(
+            order.Id, order.CustomerId, order.WarehouseId, ToContract(order.Status), order.Total, order.PaymentDeadline, lines);
     }
 
     public Task<Result> ConfirmPaymentAsync(OrderId orderId, CancellationToken cancellationToken) =>

@@ -9,21 +9,33 @@ namespace StockFlow.Orders.Domain.Quotes;
 /// depends on another module.
 /// </summary>
 /// <param name="IsOrderable">False for archived products: they are offered 0 (spec 1.1.6).</param>
-public sealed record RequestedProduct(
-    ProductId ProductId,
-    string Sku,
-    string Name,
-    Money UnitPrice,
-    bool IsOrderable,
-    int Quantity)
+public sealed record RequestedProduct
 {
-    public ProductId ProductId { get; } = ProductId ?? throw new ArgumentNullException(nameof(ProductId));
+    public RequestedProduct(ProductId productId, string sku, string name, Money unitPrice, bool isOrderable, int quantity)
+    {
+        ArgumentNullException.ThrowIfNull(productId);
+        ArgumentNullException.ThrowIfNull(unitPrice);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
 
-    public Money UnitPrice { get; } = UnitPrice ?? throw new ArgumentNullException(nameof(UnitPrice));
+        ProductId = productId;
+        Sku = sku;
+        Name = name;
+        UnitPrice = unitPrice;
+        IsOrderable = isOrderable;
+        Quantity = quantity;
+    }
 
-    public int Quantity { get; } = Quantity > 0
-        ? Quantity
-        : throw new ArgumentOutOfRangeException(nameof(Quantity), Quantity, "A requested quantity must be greater than zero.");
+    public ProductId ProductId { get; }
+
+    public string Sku { get; }
+
+    public string Name { get; }
+
+    public Money UnitPrice { get; }
+
+    public bool IsOrderable { get; }
+
+    public int Quantity { get; }
 }
 
 /// <summary>

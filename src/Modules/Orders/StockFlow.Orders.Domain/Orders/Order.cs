@@ -164,13 +164,21 @@ public sealed class Order : AggregateRoot<OrderId>
     /// reports <see cref="CancelOutcome.AlreadyCancelled"/>, so the stock isn't released twice.
     /// Overrides the spec's example: a refused cancel is a result, not an exception (F1).
     /// </summary>
-    public Result<CancelOutcome> Cancel(DateTimeOffset now, string changedBy) => Status switch
+    public Result<CancelOutcome> Cancel(DateTimeOffset now, string changedBy)
     {
-        OrderStatus.Cancelled => CancelOutcome.AlreadyCancelled,
-        OrderStatus.Expired => OrdersErrors.OrderAlreadyExpired,
-        OrderStatus.PendingPayment => CancelNow(now, changedBy),
-        _ => OrdersErrors.OrderAlreadyPaid,
-    };
+        switch (Status)
+        {
+            case OrderStatus.Cancelled:
+                return CancelOutcome.AlreadyCancelled;
+            case OrderStatus.Expired:
+                return OrdersErrors.OrderAlreadyExpired;
+            case OrderStatus.PendingPayment:
+                MoveTo(OrderStatus.Cancelled, now, changedBy);
+                return CancelOutcome.Cancelled;
+            default:
+                return OrdersErrors.OrderAlreadyPaid;
+        }
+    }
 
     /// <summary>
     /// The payment deadline passed without payment (D3). Only the Worker calls this. The use
@@ -203,12 +211,6 @@ public sealed class Order : AggregateRoot<OrderId>
     /// <summary>The shipment arrived (D2, spec 1.6.6). Idempotent.</summary>
     public Result MarkAsDelivered(DateTimeOffset now, string changedBy) =>
         Advance(OrderStatus.Shipped, OrderStatus.Delivered, now, changedBy);
-
-    private CancelOutcome CancelNow(DateTimeOffset now, string changedBy)
-    {
-        MoveTo(OrderStatus.Cancelled, now, changedBy);
-        return CancelOutcome.Cancelled;
-    }
 
     /// <summary>The fulfillment steps share one shape: exactly one allowed previous status.</summary>
     private Result Advance(OrderStatus from, OrderStatus to, DateTimeOffset now, string changedBy)

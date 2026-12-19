@@ -42,9 +42,10 @@ Where the domain owns a format rule, it exposes it for validators to reuse
 - A small, home-made `Result` / `Error` type in SharedKernel. No library, so you can explain every
   line. (`ErrorOr` and `FluentResults` exist if you want to compare later.)
 - An `Error` has a **code** (`Inventory.InsufficientStock`), a **message** and a **kind**:
-  Validation, NotFound, Conflict, or BusinessRule.
-- The API maps the kind to an HTTP status in one place: 400, 404, 409, 422, returned as
-  ProblemDetails.
+  Validation, NotFound, Conflict, BusinessRule, or Unauthorized.
+- The API maps the kind to an HTTP status in one place: 400, 404, 409, 422, 401, returned as
+  ProblemDetails. (Unauthorized was added with Identity: a wrong password fits none of the
+  other four. Only signing in returns it.)
 - **Overrides the spec's example.** `Order.Cancel()` returns a result instead of throwing
   `InvalidOrderStateException`, because a customer clicking "cancel" on a confirmed order is a
   normal event. Cancelling an already cancelled order is a **success** (idempotent, spec 1.5).

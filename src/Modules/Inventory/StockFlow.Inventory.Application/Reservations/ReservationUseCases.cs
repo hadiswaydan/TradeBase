@@ -85,15 +85,15 @@ public sealed class ReserveStockHandler(
         }
 
         // Check every line first: Inventory never quietly reserves less than asked.
-        var lines = command.Lines.Select(line => (line.ProductId, line.Quantity)).ToList();
-        var stock = await Balances.LoadAsync(balances, command.WarehouseId, lines.Select(line => line.ProductId), cancellationToken);
-        var shortages = Balances.FindShortages(stock, lines);
+        var productIds = command.Lines.Select(line => line.ProductId);
+        var stock = await Balances.LoadAsync(balances, command.WarehouseId, productIds, cancellationToken);
+        var shortages = Balances.FindShortages(stock, command.Lines);
         if (shortages.Count > 0)
         {
             return InventoryApplicationErrors.InsufficientStock(command.WarehouseId, shortages);
         }
 
-        var items = lines.Select(line => new ReservationItem(line.ProductId, new Quantity(line.Quantity))).ToList();
+        var items = command.Lines.Select(line => new ReservationItem(line.ProductId, new Quantity(line.Quantity))).ToList();
         foreach (var item in items)
         {
             var reserved = stock[item.ProductId].Reserve(item.Quantity);

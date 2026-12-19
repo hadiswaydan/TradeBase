@@ -3,11 +3,12 @@
 Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
 reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 
-> Status: **Catalog, Inventory and Orders are complete** from domain to infrastructure (EF Core,
-> SQL Server), including checkout (quote → accept → order + reservation in one transaction) and
-> the Worker job that expires unpaid orders. Shared persistence (unit of work, retry in a fresh
-> scope, F5) exists. No HTTP endpoints and no outbox yet; Payments, Fulfillment, Identity and
-> Notifications are still empty.
+> Status: **Catalog, Inventory, Orders and Identity are complete** from domain to infrastructure
+> (EF Core, SQL Server), including checkout (quote → accept → order + reservation in one
+> transaction), the Worker job that expires unpaid orders, and sign-in with ASP.NET Core
+> Identity and JWT access tokens. Shared persistence (unit of work, retry in a fresh scope, F5)
+> exists. No HTTP endpoints and no outbox yet; Payments, Fulfillment and Notifications are
+> still empty.
 
 ---
 
@@ -36,7 +37,7 @@ StockFlow/
 │       ├── Identity/       │    StockFlow.<Module>.Contracts
 │       └── Notifications/  ┘
 └── tests/
-    ├── Modules/StockFlow.<Module>.UnitTests   Catalog, Inventory, Orders, Payments, Fulfillment
+    ├── Modules/StockFlow.<Module>.UnitTests   Catalog, Inventory, Orders, Identity, Payments, Fulfillment
     ├── StockFlow.IntegrationTests             Real API + real SQL Server
     └── StockFlow.ArchitectureTests            Enforces the dependency rules below
 ```
@@ -100,7 +101,7 @@ The test project exists but contains no tests yet.
 | Worker is a separate host | Outbox dispatch and the 15-minute payment expiration run independently of HTTP traffic. It reuses the same module Infrastructure. |
 | Central Package Management | One version per package across 40 projects. No version drift. |
 | `TreatWarningsAsErrors` | Nullable warnings become build errors, so null bugs surface at compile time. |
-| No Identity / Notifications unit-test projects yet | Identity is mostly ASP.NET Core Identity; Notifications is mostly infrastructure. Add them when they have logic worth testing. |
+| No Notifications unit-test project yet | Notifications is mostly infrastructure. Add it when it has logic worth testing. (Identity got one once sign-in had rules of its own.) |
 | No frontend yet | The spec prioritizes inventory + checkout. A `frontend/` (React + TS, Vite) comes later. |
 
 ## 6. Design documents
@@ -112,11 +113,25 @@ The test project exists but contains no tests yet.
 | [docs/modules/inventory.md](docs/modules/inventory.md) | Inventory module: design, decisions I1–I4, and what was built |
 | [docs/modules/catalog.md](docs/modules/catalog.md) | Catalog module, as built, and decisions C1–C9 |
 | [docs/modules/orders.md](docs/modules/orders.md) | Orders module and checkout: design as built, decisions O1–O8, known gaps |
+| [docs/modules/identity.md](docs/modules/identity.md) | Identity module: users, customer accounts, employees, tokens; decisions ID1–ID8, known gaps |
 
 ## 7. Next steps (from the spec, section 9)
 
-1. ~~Catalog module~~, ~~Inventory module~~ and ~~Orders module with checkout~~: done.
+1. ~~Catalog module~~, ~~Inventory module~~, ~~Orders module with checkout~~ and ~~Identity
+   module~~: done.
 2. Architecture tests: turn section 4 into real tests (e.g. NetArchTest or ArchUnitNET).
 3. Transactional outbox: write integration events in the same commit, dispatch from the Worker
    (spec section 5; Orders design, section 10).
 4. Payments module (D5), which calls `IOrderService.ConfirmPaymentAsync`.
+5. HTTP endpoints, starting with Identity's register and sign-in, so the other modules' handlers
+   can be called with a signed-in user.
+
+## 8. Running the API locally
+
+The API needs a JWT signing key, which is a secret and so is not in any committed file
+([Identity, section 5](docs/modules/identity.md#5-tokens-identitycontracts-and-the-api)). Set it
+once per machine:
+
+```powershell
+dotnet user-secrets set "Identity:Jwt:SigningKey" "<at least 32 random characters>" --project src/Hosts/StockFlow.Api
+```

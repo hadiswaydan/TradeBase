@@ -42,6 +42,22 @@ internal sealed class OrdersReadStore(OrdersDbContext db) : IOrdersReadStore
             return null;
         }
 
+        var items = order.Items
+            .Select(item => new OrderItemDetails(
+                item.Id.Value,
+                item.ProductId.Value,
+                item.Sku,
+                item.ProductName,
+                item.UnitPrice.Amount,
+                item.Quantity,
+                item.LineTotal.Amount))
+            .ToList();
+
+        var history = order.History
+            .OrderBy(change => change.ChangedAt)
+            .Select(change => new OrderHistoryEntry(change.From?.ToString(), change.To.ToString(), change.ChangedAt, change.ChangedBy))
+            .ToList();
+
         return new OrderDetails(
             order.Id.Value,
             order.CustomerId.Value,
@@ -52,20 +68,8 @@ internal sealed class OrdersReadStore(OrdersDbContext db) : IOrdersReadStore
             order.Total.Currency.Code,
             order.CreatedAt,
             order.PaymentDeadline,
-            order.Items
-                .Select(item => new OrderItemDetails(
-                    item.Id.Value,
-                    item.ProductId.Value,
-                    item.Sku,
-                    item.ProductName,
-                    item.UnitPrice.Amount,
-                    item.Quantity,
-                    item.LineTotal.Amount))
-                .ToList(),
-            order.History
-                .OrderBy(change => change.ChangedAt)
-                .Select(change => new OrderHistoryEntry(change.From?.ToString(), change.To.ToString(), change.ChangedAt, change.ChangedBy))
-                .ToList());
+            items,
+            history);
     }
 
     public async Task<PagedResult<OrderSummary>> ListCustomerOrdersAsync(
@@ -78,30 +82,22 @@ internal sealed class OrdersReadStore(OrdersDbContext db) : IOrdersReadStore
         var mine = db.Orders.AsNoTracking().Where(order => order.CustomerId == customer);
 
         var totalCount = await mine.CountAsync(cancellationToken);
-        var rows = await mine
+        var orders = await mine
+            .Include(order => order.Items)
             .OrderByDescending(order => order.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(order => new
-            {
-                order.Id,
-                order.Status,
-                order.Total,
-                ItemCount = order.Items.Count,
-                order.CreatedAt,
-                order.PaymentDeadline,
-            })
             .ToListAsync(cancellationToken);
 
-        var items = rows
-            .Select(row => new OrderSummary(
-                row.Id.Value,
-                row.Status.ToString(),
-                row.Total.Amount,
-                row.Total.Currency.Code,
-                row.ItemCount,
-                row.CreatedAt,
-                row.PaymentDeadline))
+        var items = orders
+            .Select(order => new OrderSummary(
+                order.Id.Value,
+                order.Status.ToString(),
+                order.Total.Amount,
+                order.Total.Currency.Code,
+                order.Items.Count,
+                order.CreatedAt,
+                order.PaymentDeadline))
             .ToList();
         return new PagedResult<OrderSummary>(items, page, pageSize, totalCount);
     }

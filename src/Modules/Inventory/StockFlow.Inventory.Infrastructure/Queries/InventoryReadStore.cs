@@ -14,39 +14,50 @@ internal sealed class InventoryReadStore(InventoryDbContext db) : IInventoryRead
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(productIds);
-        var ids = productIds.Distinct().ToList();
 
         // Inactive warehouses are left out, so checkout never selects one (I2).
         var warehouses = await db.Warehouses
             .AsNoTracking()
             .Where(warehouse => warehouse.IsActive)
             .OrderBy(warehouse => warehouse.Priority)
-            .Select(warehouse => new { warehouse.Id, warehouse.Priority })
             .ToListAsync(cancellationToken);
 
-        var available = ids.Count == 0
-            ? []
-            : await db.Balances
-                .AsNoTracking()
-                .Where(balance => ids.Contains(balance.ProductId))
-                .Select(balance => new { balance.WarehouseId, balance.ProductId, Available = balance.OnHand - balance.Reserved })
-                .ToListAsync(cancellationToken);
+        var balances = await db.Balances
+            .AsNoTracking()
+            .Where(balance => productIds.Contains(balance.ProductId))
+            .ToListAsync(cancellationToken);
 
-        var byWarehouse = available.ToLookup(row => row.WarehouseId);
-        return warehouses
-            .Select(warehouse =>
+        var result = new List<WarehouseAvailability>();
+        foreach (var warehouse in warehouses)
+        {
+            // Every requested product starts at 0, then gets what this warehouse actually has.
+            var available = new Dictionary<ProductId, int>();
+            foreach (var productId in productIds)
             {
-                var stocked = byWarehouse[warehouse.Id].ToDictionary(row => row.ProductId, row => row.Available);
-                var perProduct = ids.ToDictionary(id => id, id => stocked.GetValueOrDefault(id));
-                return new WarehouseAvailability(warehouse.Id, warehouse.Priority, perProduct);
-            })
-            .ToList();
+                available[productId] = 0;
+            }
+
+            foreach (var balance in balances.Where(balance => balance.WarehouseId == warehouse.Id))
+            {
+                available[balance.ProductId] = balance.Available;
+            }
+
+            result.Add(new WarehouseAvailability(warehouse.Id, warehouse.Priority, available));
+        }
+
+        return result;
     }
 
-    public Task<bool> WarehouseExistsAsync(Guid warehouseId, CancellationToken cancellationToken) =>
-        warehouseId == Guid.Empty
-            ? Task.FromResult(false)
-            : db.Warehouses.AnyAsync(warehouse => warehouse.Id == new WarehouseId(warehouseId), cancellationToken);
+    public async Task<bool> WarehouseExistsAsync(Guid warehouseId, CancellationToken cancellationToken)
+    {
+        if (warehouseId == Guid.Empty)
+        {
+            return false;
+        }
+
+        var id = new WarehouseId(warehouseId);
+        return await db.Warehouses.AnyAsync(warehouse => warehouse.Id == id, cancellationToken);
+    }
 
     public async Task<IReadOnlyList<WarehouseSummary>> ListWarehousesAsync(CancellationToken cancellationToken)
     {
@@ -68,14 +79,14 @@ internal sealed class InventoryReadStore(InventoryDbContext db) : IInventoryRead
     public async Task<IReadOnlyList<StockLevel>> GetWarehouseStockAsync(Guid warehouseId, CancellationToken cancellationToken)
     {
         var id = new WarehouseId(warehouseId);
-        var rows = await db.Balances
+        var balances = await db.Balances
             .AsNoTracking()
             .Where(balance => balance.WarehouseId == id)
-            .Select(balance => new { balance.ProductId, balance.OnHand, balance.Reserved })
             .ToListAsync(cancellationToken);
 
-        return rows
-            .Select(row => new StockLevel(row.ProductId.Value, row.OnHand, row.Reserved, row.OnHand - row.Reserved))
+        // Sorted here, not in SQL: SQL Server orders GUIDs differently from .NET.
+        return balances
+            .Select(balance => new StockLevel(balance.ProductId.Value, balance.OnHand, balance.Reserved, balance.Available))
             .OrderBy(level => level.ProductId)
             .ToList();
     }

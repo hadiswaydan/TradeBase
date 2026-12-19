@@ -17,4 +17,10 @@ public enum ErrorKind
 
     /// <summary>A business rule refuses the request given the current data, e.g. not enough stock. HTTP 422.</summary>
     BusinessRule,
+
+    /// <summary>
+    /// The caller couldn't prove who they are: wrong password, locked or suspended account. HTTP 401.
+    /// Only signing in returns it; once signed in, ownership failures are <see cref="NotFound"/> (O8).
+    /// </summary>
+    Unauthorized,
 }

@@ -19,15 +19,10 @@ internal sealed class ProductCatalog(CatalogDbContext db) : IProductCatalog
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(productIds);
-        if (productIds.Count == 0)
-        {
-            return [];
-        }
 
-        var ids = productIds.Distinct().ToList();
         var products = await db.Products
             .AsNoTracking()
-            .Where(product => ids.Contains(product.Id))
+            .Where(product => productIds.Contains(product.Id))
             .ToListAsync(cancellationToken);
 
         return products

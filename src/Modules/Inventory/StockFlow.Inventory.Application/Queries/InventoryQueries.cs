@@ -22,8 +22,10 @@ public sealed class GetWarehouseStockHandler(IInventoryReadStore readStore)
             return InventoryApplicationErrors.WarehouseNotFound(warehouseId);
         }
 
+        var stock = await readStore.GetWarehouseStockAsync(warehouseId, cancellationToken);
+
         // Explicit Success: C# has no implicit conversion from an interface type like IReadOnlyList.
-        return Result<IReadOnlyList<StockLevel>>.Success(await readStore.GetWarehouseStockAsync(warehouseId, cancellationToken));
+        return Result<IReadOnlyList<StockLevel>>.Success(stock);
     }
 }
 
@@ -40,7 +42,7 @@ public sealed class GetMovementsHandler(IInventoryReadStore readStore)
             return InventoryApplicationErrors.WarehouseNotFound(warehouseId);
         }
 
-        return Result<IReadOnlyList<MovementEntry>>.Success(
-            await readStore.GetMovementsAsync(warehouseId, productId, cancellationToken));
+        var movements = await readStore.GetMovementsAsync(warehouseId, productId, cancellationToken);
+        return Result<IReadOnlyList<MovementEntry>>.Success(movements);
     }
 }

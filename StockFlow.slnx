@@ -1,4 +1,5 @@
 <Solution>
+  <Folder Name="/src/" />
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/StockFlow.BuildingBlocks.Application/StockFlow.BuildingBlocks.Application.csproj" />
     <Project Path="src/BuildingBlocks/StockFlow.BuildingBlocks.Infrastructure/StockFlow.BuildingBlocks.Infrastructure.csproj" />
@@ -8,6 +9,7 @@
     <Project Path="src/Hosts/StockFlow.Api/StockFlow.Api.csproj" />
     <Project Path="src/Hosts/StockFlow.Worker/StockFlow.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Catalog/">
     <Project Path="src/Modules/Catalog/StockFlow.Catalog.Application/StockFlow.Catalog.Application.csproj" />
     <Project Path="src/Modules/Catalog/StockFlow.Catalog.Contracts/StockFlow.Catalog.Contracts.csproj" />
@@ -58,6 +60,7 @@
   <Folder Name="/tests/Modules/">
     <Project Path="tests/Modules/StockFlow.Catalog.UnitTests/StockFlow.Catalog.UnitTests.csproj" />
     <Project Path="tests/Modules/StockFlow.Fulfillment.UnitTests/StockFlow.Fulfillment.UnitTests.csproj" />
+    <Project Path="tests/Modules/StockFlow.Identity.UnitTests/StockFlow.Identity.UnitTests.csproj" />
     <Project Path="tests/Modules/StockFlow.Inventory.UnitTests/StockFlow.Inventory.UnitTests.csproj" />
     <Project Path="tests/Modules/StockFlow.Orders.UnitTests/StockFlow.Orders.UnitTests.csproj" />
     <Project Path="tests/Modules/StockFlow.Payments.UnitTests/StockFlow.Payments.UnitTests.csproj" />

@@ -34,15 +34,15 @@ public static class WarehouseSelection
         ArgumentNullException.ThrowIfNull(requested);
         ArgumentNullException.ThrowIfNull(warehouses);
 
-        var best = warehouses
+        // Reads like the spec: drop warehouses that offer nothing, then rank by value,
+        // then by distinct products, then by priority, and take the first.
+        return warehouses
             .Select(warehouse => Evaluate(requested, warehouse))
             .Where(offer => offer.DistinctProducts > 0)
             .OrderByDescending(offer => offer.Value)
             .ThenByDescending(offer => offer.DistinctProducts)
             .ThenBy(offer => offer.Priority)
             .FirstOrDefault();
-
-        return best;
     }
 
     /// <summary>What one warehouse could supply. Public so tests and the docs can show the numbers.</summary>
@@ -51,13 +51,26 @@ public static class WarehouseSelection
         ArgumentNullException.ThrowIfNull(requested);
         ArgumentNullException.ThrowIfNull(warehouse);
 
-        var offered = requested.ToDictionary(
-            product => product.ProductId,
-            product => product.IsOrderable ? Math.Min(product.Quantity, warehouse.AvailableOf(product.ProductId)) : 0);
+        var offered = new Dictionary<ProductId, int>();
+        var value = 0m;
+        var distinctProducts = 0;
 
-        var value = requested.Sum(product => offered[product.ProductId] * product.UnitPrice.Amount);
-        var distinct = offered.Values.Count(quantity => quantity > 0);
-        return new WarehouseOffer(warehouse.WarehouseId, warehouse.Priority, offered, value, distinct);
+        foreach (var product in requested)
+        {
+            // As much as the warehouse has, up to what was asked. Archived products: nothing.
+            var quantity = product.IsOrderable
+                ? Math.Min(product.Quantity, warehouse.AvailableOf(product.ProductId))
+                : 0;
+
+            offered[product.ProductId] = quantity;
+            value += quantity * product.UnitPrice.Amount;
+            if (quantity > 0)
+            {
+                distinctProducts++;
+            }
+        }
+
+        return new WarehouseOffer(warehouse.WarehouseId, warehouse.Priority, offered, value, distinctProducts);
     }
 }
 

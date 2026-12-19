@@ -2,6 +2,7 @@ using FluentValidation;
 using StockFlow.BuildingBlocks.Application.Persistence;
 using StockFlow.BuildingBlocks.Application.Validation;
 using StockFlow.Inventory.Application.Abstractions;
+using StockFlow.Inventory.Contracts;
 using StockFlow.Inventory.Domain.Common;
 using StockFlow.Inventory.Domain.Movements;
 using StockFlow.Inventory.Domain.Transfers;
@@ -64,7 +65,7 @@ public sealed class TransferStockHandler(
             }
         }
 
-        var lines = command.Lines.Select(line => (ProductId: new ProductId(line.ProductId), line.Quantity)).ToList();
+        var lines = command.Lines.Select(line => new StockLine(new ProductId(line.ProductId), line.Quantity)).ToList();
         var productIds = lines.Select(line => line.ProductId).ToList();
 
         // Check every line before changing anything, so the answer lists all shortages at once.

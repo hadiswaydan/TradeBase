@@ -28,17 +28,20 @@ internal sealed class CatalogReadStore(CatalogDbContext db) : ICatalogReadStore
         var id = new ProductId(productId);
         var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
-        return product is null
-            ? null
-            : new ProductDetails(
-                product.Id.Value,
-                product.Sku.Value,
-                product.Name,
-                product.Description,
-                product.Price.Amount,
-                product.Price.Currency.Code,
-                product.CategoryId.Value,
-                product.Status.ToString());
+        if (product is null)
+        {
+            return null;
+        }
+
+        return new ProductDetails(
+            product.Id.Value,
+            product.Sku.Value,
+            product.Name,
+            product.Description,
+            product.Price.Amount,
+            product.Price.Currency.Code,
+            product.CategoryId.Value,
+            product.Status.ToString());
     }
 
     public async Task<PagedResult<ProductSummary>> BrowseActiveProductsAsync(

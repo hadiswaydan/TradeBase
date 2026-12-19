@@ -1,5 +1,6 @@
 using StockFlow.BuildingBlocks.Application.Persistence;
 using StockFlow.Inventory.Application.Abstractions;
+using StockFlow.Inventory.Contracts;
 using StockFlow.Inventory.Domain.Balances;
 using StockFlow.SharedKernel.Ids;
 
@@ -15,7 +16,7 @@ internal static class Balances
         IEnumerable<ProductId> productIds,
         CancellationToken cancellationToken)
     {
-        var found = await balances.GetForProductsAsync(warehouseId, productIds.Distinct().ToList(), cancellationToken);
+        var found = await balances.GetForProductsAsync(warehouseId, productIds.ToList(), cancellationToken);
         return found.ToDictionary(balance => balance.ProductId);
     }
 
@@ -46,21 +47,30 @@ internal static class Balances
     /// </summary>
     public static InventoryBalance Require(this Dictionary<ProductId, InventoryBalance> stock, ProductId productId)
     {
-        return stock.TryGetValue(productId, out var balance) ? balance : throw new InvalidOperationException(
+        if (!stock.TryGetValue(productId, out var balance))
+        {
+            throw new InvalidOperationException(
                 $"No balance for product {productId}, but a reservation refers to it. The reservation and the balances disagree.");
+        }
+
+        return balance;
     }
 
     /// <summary>The lines that ask for more than is available. Empty means every line can be met.</summary>
-    public static List<Shortage> FindShortages(
-        Dictionary<ProductId, InventoryBalance> stock,
-        IEnumerable<(ProductId ProductId, int Quantity)> lines)
+    public static List<Shortage> FindShortages(Dictionary<ProductId, InventoryBalance> stock, IEnumerable<StockLine> lines)
     {
-        return lines.Select(line => new Shortage(
-                line.ProductId,
-                line.Quantity,
-                stock.TryGetValue(line.ProductId, out var balance) ? balance.Available : 0))
-            .Where(shortage => shortage.Requested > shortage.Available)
-            .ToList();
+        var shortages = new List<Shortage>();
+        foreach (var line in lines)
+        {
+            // A product the warehouse has never stocked has no balance: 0 available.
+            var available = stock.TryGetValue(line.ProductId, out var balance) ? balance.Available : 0;
+            if (line.Quantity > available)
+            {
+                shortages.Add(new Shortage(line.ProductId, line.Quantity, available));
+            }
+        }
+
+        return shortages;
     }
 
     /// <summary>

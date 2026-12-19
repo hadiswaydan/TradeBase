@@ -33,14 +33,7 @@ internal sealed class InventoryBalanceRepository(InventoryDbContext db) : IInven
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(productIds);
-        if (productIds.Count == 0)
-        {
-            return [];
-        }
 
-        // Already-tracked balances come back as the same objects, so a use case that loads the
-        // same balance twice (a transfer's source and destination never overlap, but be safe)
-        // works on one instance.
         return await db.Balances
             .Where(balance => balance.WarehouseId == warehouseId && productIds.Contains(balance.ProductId))
             .ToListAsync(cancellationToken);

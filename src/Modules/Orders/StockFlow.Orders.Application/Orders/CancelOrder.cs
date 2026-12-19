@@ -25,9 +25,12 @@ public sealed class CancelOrderHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var order = command.OrderId == Guid.Empty
-            ? null
-            : await orders.GetByIdAsync(new OrderId(command.OrderId), cancellationToken);
+        if (command.OrderId == Guid.Empty)
+        {
+            return OrdersApplicationErrors.OrderNotFound(command.OrderId);
+        }
+
+        var order = await orders.GetByIdAsync(new OrderId(command.OrderId), cancellationToken);
         if (order is null || order.CustomerId.Value != command.CustomerId)
         {
             return OrdersApplicationErrors.OrderNotFound(command.OrderId);
