@@ -50,6 +50,12 @@ internal sealed class FakeOrderService : IOrderService
         return Task.FromResult(Result.Success());
     }
 
+    public Task<IReadOnlyList<OrderInfo>> ListOrdersAwaitingShipmentAsync(
+        WarehouseId? warehouseId,
+        int max,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Payments never calls this.");
+
     public Task<Result> StartProcessingAsync(OrderId orderId, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Payments never calls this.");
 

@@ -22,5 +22,22 @@ internal sealed class OrderRepository(OrdersDbContext db) : IOrderRepository
     public Task<Order?> GetByIdAsync(OrderId orderId, CancellationToken cancellationToken) =>
         db.Orders.Include(order => order.Items).FirstOrDefaultAsync(order => order.Id == orderId, cancellationToken);
 
+    public async Task<IReadOnlyList<Order>> ListConfirmedAsync(WarehouseId? warehouseId, int max, CancellationToken cancellationToken)
+    {
+        var confirmed = db.Orders
+            .AsNoTracking()
+            .Include(order => order.Items)
+            .Where(order => order.Status == OrderStatus.Confirmed);
+        if (warehouseId is not null)
+        {
+            confirmed = confirmed.Where(order => order.WarehouseId == warehouseId);
+        }
+
+        return await confirmed
+            .OrderBy(order => order.CreatedAt)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+    }
+
     public void Add(Order order) => db.Orders.Add(order);
 }

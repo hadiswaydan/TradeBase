@@ -25,6 +25,17 @@ public interface IOrderService
     Task<OrderInfo?> GetOrderAsync(OrderId orderId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Paid orders that no shipment has started yet (status Confirmed), oldest first: the
+    /// warehouse's work queue. Creating a shipment moves an order to Processing, so it leaves
+    /// this list in the same commit (D2).
+    /// </summary>
+    /// <param name="warehouseId">Only this warehouse's orders, or every warehouse's if null.</param>
+    Task<IReadOnlyList<OrderInfo>> ListOrdersAwaitingShipmentAsync(
+        WarehouseId? warehouseId,
+        int max,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Payment succeeded: PendingPayment → Confirmed. Fails if the order expired, was cancelled,
     /// or its payment deadline has passed (D3).
     /// </summary>

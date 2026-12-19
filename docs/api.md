@@ -1,6 +1,6 @@
 # HTTP API
 
-Status: **built** for Identity, Catalog, Inventory, Orders and Payments, with end-to-end tests
+Status: **built** for Identity, Catalog, Inventory, Orders, Payments and Fulfillment, with end-to-end tests
 (`tests/StockFlow.IntegrationTests/Api`). Written after the code, so it describes what exists.
 
 ---
@@ -75,8 +75,9 @@ kind of user* may call an endpoint; the use case still checks *which* order or q
 | Browse products, list active categories | ✓ | ✓ | ✓ | ✓ |
 | Change products and categories | | | | ✓ |
 | Warehouses: list, stock, movements, receive, transfer | | | ✓ | ✓ |
+| Shipments: work queue, create, pick, pack, ship, deliver | | | ✓ | ✓ |
 | Warehouses: register, update, activate, deactivate | | | | ✓ |
-| Quotes, orders and paying them (always their own) | | ✓ | | |
+| Quotes, orders, paying them, their shipment (always their own) | | ✓ | | |
 | Customer accounts, employees | | | | ✓ |
 
 Administrators can do warehouse work too: the WarehouseStaff policy accepts both roles.
@@ -139,6 +140,13 @@ command. That way an ID can't be given twice, once in the URL and once in the bo
 | `POST /api/orders/{id}/cancel` | Customer | Cancel order | 204 |
 | `POST /api/orders/{id}/payment/attempts` | Customer | Pay order (`Idempotency-Key` header) | 200, attempt Succeeded or Failed |
 | `GET /api/orders/{id}/payment` | Customer | Get payment with its attempts | 200 |
+| `GET /api/orders/{id}/shipment` | Customer | Get the order's shipment and tracking number | 200 |
+| `GET /api/shipments/queue?warehouseId=` | Staff | Paid orders waiting for a shipment | 200 |
+| `GET /api/shipments?status=&warehouseId=` | Staff | List shipments | 200 |
+| `GET /api/shipments/{id}` | Staff | Get shipment | 200 |
+| `POST /api/shipments` | Staff | Create shipment for a Confirmed order | 201 |
+| `POST /api/shipments/{id}/start-picking` · `/pack` · `/deliver` | Staff | Next step (repeatable) | 204 |
+| `POST /api/shipments/{id}/ship` | Staff | Ship with tracking number (once) | 204 |
 
 **Accepting a quote has two successful answers.** If prices and stock still match, the order is
 placed: 201, with the order's URL in `Location`. If something changed, nothing is placed and the
@@ -152,7 +160,7 @@ same answer and is never charged twice.
 
 Not exposed, on purpose: reserve, release and consume stock (Orders and Fulfillment call them
 through `IInventoryService`), confirming an order (Payments does it when a payment succeeds)
-and the fulfillment steps (Fulfillment will call them through `IOrderService`), and expiring
+and the order's fulfillment steps (shipment endpoints move the order along), and expiring
 orders (the Worker).
 
 ---
@@ -161,7 +169,7 @@ orders (the Worker).
 
 `src/Hosts/StockFlow.Api/StockFlow.Api.http` walks through the whole flow: the administrator
 sets up a product and a warehouse with stock, a customer registers, gets a quote, orders and
-pays (once declined, then successfully).
+pays (once declined, then successfully), and the administrator ships and delivers it.
 Visual Studio, Rider and VS Code (REST Client) can run it; each request reuses the token and
 IDs from the earlier answers. Set up user secrets first (README, section 8).
 
@@ -171,7 +179,6 @@ The API description is at `/openapi/v1.json` in Development.
 
 ## 5. Not done yet (known gaps)
 
-- **Shipping.** Fulfillment doesn't exist yet, so a paid order stays Confirmed.
 - **A browsable API page.** Only the OpenAPI JSON is served. A UI (Scalar or Swagger UI) is
   one package and one line away, with a bearer-token field.
 - **Reading one employee, category, receipt or transfer.** No use case needs it yet, so

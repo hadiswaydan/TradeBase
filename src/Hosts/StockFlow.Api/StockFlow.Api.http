@@ -152,16 +152,56 @@ Authorization: Bearer {{customerToken}}
 GET {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}
 Authorization: Bearer {{customerToken}}
 
-### 16. The stock: 3 of the 10 stay reserved until the goods ship
+### 16. The warehouse's work queue: paid orders waiting for a shipment
+GET {{HostAddress}}/api/shipments/queue?warehouseId={{warehouse.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+### 17. ...the administrator starts the shipment: the order becomes Processing
+# @name shipment
+POST {{HostAddress}}/api/shipments
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "orderId": "{{accept.response.body.$.orderId}}"
+}
+
+### 18. ...picks the items (warehouse detail: the order doesn't change)
+POST {{HostAddress}}/api/shipments/{{shipment.response.body.$.id}}/start-picking
+Authorization: Bearer {{adminToken}}
+
+### 19. ...packs them
+POST {{HostAddress}}/api/shipments/{{shipment.response.body.$.id}}/pack
+Authorization: Bearer {{adminToken}}
+
+### 20. ...ships with the carrier's tracking number: stock leaves, the order becomes Shipped
+# Only once: sending this again answers 409.
+POST {{HostAddress}}/api/shipments/{{shipment.response.body.$.id}}/ship
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "trackingNumber": "1Z999AA10123456784"
+}
+
+### 21. The stock: 7 of the 10 left, none reserved
 GET {{HostAddress}}/api/warehouses/{{warehouse.response.body.$.id}}/stock
 Authorization: Bearer {{adminToken}}
 
-### 17. Their order list
+### 22. The customer sees the shipment and its tracking number
+GET {{HostAddress}}/api/orders/{{accept.response.body.$.orderId}}/shipment
+Authorization: Bearer {{customerToken}}
+
+### 23. The parcel arrives: the shipment and the order become Delivered
+POST {{HostAddress}}/api/shipments/{{shipment.response.body.$.id}}/deliver
+Authorization: Bearer {{adminToken}}
+
+### 24. Their order list
 # (Cancelling, POST /api/orders/{id}/cancel, works only before paying.)
 GET {{HostAddress}}/api/orders
 Authorization: Bearer {{customerToken}}
 
-### 18. A wrong password: 401, with "code": "Identity.InvalidCredentials"
+### 25. A wrong password: 401, with "code": "Identity.InvalidCredentials"
 POST {{HostAddress}}/api/account/sign-in
 Content-Type: application/json
 

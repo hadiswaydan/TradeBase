@@ -22,5 +22,8 @@ public interface IOrderRepository
     /// <summary>The order with its items and history.</summary>
     Task<Order?> GetByIdAsync(OrderId orderId, CancellationToken cancellationToken);
 
+    /// <summary>Confirmed orders with their items, oldest first, optionally in one warehouse.</summary>
+    Task<IReadOnlyList<Order>> ListConfirmedAsync(WarehouseId? warehouseId, int max, CancellationToken cancellationToken);
+
     void Add(Order order);
 }

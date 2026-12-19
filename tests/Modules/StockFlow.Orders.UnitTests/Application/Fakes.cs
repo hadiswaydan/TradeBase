@@ -30,6 +30,13 @@ internal sealed class FakeOrderRepository : IOrderRepository
     public Task<Order?> GetByIdAsync(OrderId orderId, CancellationToken cancellationToken) =>
         Task.FromResult(Orders.FirstOrDefault(order => order.Id == orderId));
 
+    public Task<IReadOnlyList<Order>> ListConfirmedAsync(WarehouseId? warehouseId, int max, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Order>>(Orders
+            .Where(order => order.Status == OrderStatus.Confirmed && (warehouseId is null || order.WarehouseId == warehouseId))
+            .OrderBy(order => order.CreatedAt)
+            .Take(max)
+            .ToList());
+
     public void Add(Order order) => Orders.Add(order);
 }
 

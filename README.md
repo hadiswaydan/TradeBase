@@ -3,12 +3,13 @@
 Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
 reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 
-> Status: **Catalog, Inventory, Orders, Identity and Payments are complete** from domain to
-> infrastructure (EF Core, SQL Server), including checkout (quote → accept → order + reservation
-> in one transaction), simulated payments that confirm the order, the Worker job that expires
-> unpaid orders, and sign-in with ASP.NET Core Identity and JWT access tokens. Shared persistence
-> (unit of work, retry in a fresh scope, F5) exists, and an HTTP API exposes all five modules
-> ([docs/api.md](docs/api.md)). No outbox yet; Fulfillment and Notifications are still empty.
+> Status: **Catalog, Inventory, Orders, Identity, Payments and Fulfillment are complete** from
+> domain to infrastructure (EF Core, SQL Server), including checkout (quote → accept → order +
+> reservation in one transaction), simulated payments that confirm the order, shipments from
+> picking to delivery, the Worker job that expires unpaid orders, and sign-in with ASP.NET Core
+> Identity and JWT access tokens. Shared persistence (unit of work, retry in a fresh scope, F5)
+> exists, and an HTTP API exposes all six modules ([docs/api.md](docs/api.md)). No outbox yet;
+> Notifications is still empty.
 
 ---
 
@@ -75,7 +76,7 @@ Cross-module (Application → other module's Contracts ONLY):
   Orders.Application       ──► Catalog.Contracts      (price + name snapshots at checkout)
                            ──► Inventory.Contracts    (availability, reserve, release)
   Payments.Application     ──► Orders.Contracts       (confirm order on successful payment)
-  Fulfillment.Application  ──► Orders.Contracts       (paid orders to ship)
+  Fulfillment.Application  ──► Orders.Contracts       (work queue, order status changes)
                            ──► Inventory.Contracts    (consume reservation on shipment)
 ```
 
@@ -115,17 +116,17 @@ The test project exists but contains no tests yet.
 | [docs/modules/orders.md](docs/modules/orders.md) | Orders module and checkout: design as built, decisions O1–O8, known gaps |
 | [docs/modules/identity.md](docs/modules/identity.md) | Identity module: users, customer accounts, employees, tokens; decisions ID1–ID8, known gaps |
 | [docs/modules/payments.md](docs/modules/payments.md) | Payments module: payments, attempts, idempotency, the simulated provider; decisions P1–P5, known gaps |
+| [docs/modules/fulfillment.md](docs/modules/fulfillment.md) | Fulfillment module: shipments from the work queue to delivery; decisions FU1–FU5, known gaps |
 | [docs/api.md](docs/api.md) | HTTP API: endpoints, who may call them, error responses; decisions A1–A5, known gaps |
 
 ## 7. Next steps (from the spec, section 9)
 
 1. ~~Catalog module~~, ~~Inventory module~~, ~~Orders module with checkout~~, ~~Identity
-   module~~, ~~HTTP endpoints~~ and ~~Payments module~~: done.
+   module~~, ~~HTTP endpoints~~, ~~Payments module~~ and ~~Fulfillment module~~: done.
 2. Architecture tests: turn section 4 into real tests (e.g. NetArchTest or ArchUnitNET).
 3. Transactional outbox: write integration events in the same commit, dispatch from the Worker
    (spec section 5; Orders design, section 10).
-4. Fulfillment module (D2): shipments, which consume the reservation and move the order to
-   Processing, Shipped and Delivered.
+4. Notifications module, fed by the outbox: order placed, payment received, order shipped.
 
 ## 8. Running the API locally
 

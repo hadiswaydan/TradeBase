@@ -3,6 +3,7 @@ using StockFlow.Api.Http;
 using StockFlow.Api.Startup;
 using StockFlow.BuildingBlocks.Infrastructure;
 using StockFlow.Catalog.Infrastructure;
+using StockFlow.Fulfillment.Infrastructure;
 using StockFlow.Identity.Infrastructure;
 using StockFlow.Identity.Infrastructure.Tokens;
 using StockFlow.Inventory.Infrastructure;
@@ -26,6 +27,7 @@ builder.Services.AddCatalogModule();
 builder.Services.AddInventoryModule();
 builder.Services.AddOrdersModule();
 builder.Services.AddPaymentsModule();
+builder.Services.AddFulfillmentModule();
 builder.Services.AddIdentityModule(jwt);
 
 builder.Services.AddStockFlowAuthentication(jwt);

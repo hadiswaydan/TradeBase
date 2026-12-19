@@ -77,7 +77,7 @@ PendingPayment ─► Confirmed ─► Processing ─► Shipped ─► Delivere
 | Field | Notes |
 |---|---|
 | `OrderId`, `CustomerId`, `WarehouseId`, `QuoteId` | One order per quote (unique index) |
-| `Items` | `OrderItem`: its own `OrderItemId` (Fulfillment will point to it), product ID, SKU, name, unit price, quantity. `LineTotal` is calculated. |
+| `Items` | `OrderItem`: its own `OrderItemId` (shipment items point to it), product ID, SKU, name, unit price, quantity. `LineTotal` is calculated. |
 | `Total` | Sum of line totals, stored so Payments needn't load items |
 | `CreatedAt`, `PaymentDeadline` | Deadline = created + 15 min |
 | `History` | `OrderStatusChange(From, To, ChangedAt, ChangedBy)`, append-only |
@@ -154,7 +154,8 @@ available and returns the refreshed quote.
 
 ## 5. Public contract (Orders.Contracts)
 
-`IOrderService`: `GetOrderAsync`, `ConfirmPaymentAsync`, `StartProcessingAsync`,
+`IOrderService`: `GetOrderAsync`, `ListOrdersAwaitingShipmentAsync` (Fulfillment's work queue,
+[FU2](fulfillment.md#7-module-decisions)), `ConfirmPaymentAsync`, `StartProcessingAsync`,
 `MarkShippedAsync`, `MarkDeliveredAsync`. Same rules as Inventory's contract:
 - Exposes no entities: `OrderInfo` / `OrderLineInfo` records, and its own `OrderState` enum
   (translated at the boundary so other modules never reference `Orders.Domain`).

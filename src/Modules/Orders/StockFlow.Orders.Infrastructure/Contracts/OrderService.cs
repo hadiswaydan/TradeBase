@@ -31,9 +31,16 @@ internal sealed class OrderService(
             return null;
         }
 
-        var lines = order.Items.Select(item => new OrderLineInfo(item.Id.Value, item.ProductId, item.Quantity)).ToList();
-        return new OrderInfo(
-            order.Id, order.CustomerId, order.WarehouseId, ToContract(order.Status), order.Total, order.PaymentDeadline, lines);
+        return ToInfo(order);
+    }
+
+    public async Task<IReadOnlyList<OrderInfo>> ListOrdersAwaitingShipmentAsync(
+        WarehouseId? warehouseId,
+        int max,
+        CancellationToken cancellationToken)
+    {
+        var confirmed = await orders.ListConfirmedAsync(warehouseId, max, cancellationToken);
+        return confirmed.Select(ToInfo).ToList();
     }
 
     public Task<Result> ConfirmPaymentAsync(OrderId orderId, CancellationToken cancellationToken) =>
@@ -47,6 +54,13 @@ internal sealed class OrderService(
 
     public Task<Result> MarkDeliveredAsync(OrderId orderId, CancellationToken cancellationToken) =>
         markDelivered.HandleAsync(orderId, cancellationToken);
+
+    private static OrderInfo ToInfo(Order order)
+    {
+        var lines = order.Items.Select(item => new OrderLineInfo(item.Id.Value, item.ProductId, item.Quantity)).ToList();
+        return new OrderInfo(
+            order.Id, order.CustomerId, order.WarehouseId, ToContract(order.Status), order.Total, order.PaymentDeadline, lines);
+    }
 
     // The contract has its own enum so other modules never reference Orders.Domain.
     private static OrderState ToContract(OrderStatus status) => status switch

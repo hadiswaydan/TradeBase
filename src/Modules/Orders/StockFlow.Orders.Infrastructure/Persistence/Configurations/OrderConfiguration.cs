@@ -91,7 +91,7 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
             table.HasCheckConstraint("CK_OrderItems_UnitPriceAmount_Positive", "[UnitPriceAmount] > 0");
         });
 
-        // Order items have their own ID (Fulfillment will point to it), so that is the key.
+        // Order items have their own ID (shipment items point to it), so that is the key.
         builder.HasKey(item => item.Id);
         builder.Property(item => item.Id).ValueGeneratedNever();
 

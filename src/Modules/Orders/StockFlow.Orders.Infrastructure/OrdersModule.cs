@@ -27,7 +27,7 @@ public static class OrdersModule
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrdersReadStore, OrdersReadStore>();
 
-        // The public contract Payments and Fulfillment will call.
+        // The public contract Payments and Fulfillment call.
         services.AddScoped<IOrderService, OrderService>();
 
         services.AddValidatorsFromAssemblyContaining<RequestQuoteValidator>(ServiceLifetime.Singleton);
