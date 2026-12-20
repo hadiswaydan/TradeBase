@@ -7,6 +7,7 @@ using StockFlow.Fulfillment.Infrastructure;
 using StockFlow.Identity.Infrastructure;
 using StockFlow.Identity.Infrastructure.Tokens;
 using StockFlow.Inventory.Infrastructure;
+using StockFlow.Notifications.Infrastructure;
 using StockFlow.Orders.Infrastructure;
 using StockFlow.Payments.Infrastructure;
 
@@ -29,6 +30,9 @@ builder.Services.AddOrdersModule();
 builder.Services.AddPaymentsModule();
 builder.Services.AddFulfillmentModule();
 builder.Services.AddIdentityModule(jwt);
+
+// For the customer's list of notifications. The emails themselves are sent by the Worker.
+builder.Services.AddNotificationsModule();
 
 builder.Services.AddStockFlowAuthentication(jwt);
 

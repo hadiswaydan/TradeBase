@@ -1,7 +1,9 @@
 using StockFlow.BuildingBlocks.Infrastructure;
 using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.Catalog.Infrastructure;
+using StockFlow.Identity.Infrastructure;
 using StockFlow.Inventory.Infrastructure;
+using StockFlow.Notifications.Infrastructure;
 using StockFlow.Orders.Infrastructure;
 using StockFlow.Worker;
 
@@ -19,11 +21,16 @@ builder.Services.AddCatalogModule();
 builder.Services.AddInventoryModule();
 builder.Services.AddOrdersModule();
 
+// The outbox's handlers: Notifications emails customers, and asks Identity who they are. Only
+// Identity's directory: the Worker signs nobody in, so it needs no signing key.
+builder.Services.AddIdentityDirectory();
+builder.Services.AddNotificationsModule();
+
 // D3: the payment deadline is enforced here.
 builder.Services.AddHostedService<ExpireOverdueOrdersJob>();
 
-// OB3: integration events are delivered here, after their commit. A module whose handlers
-// should receive them must be added above.
+// OB3: integration events are delivered here, after their commit, to the handlers of the
+// modules added above.
 builder.Services.AddSingleton<OutboxDispatcher>();
 builder.Services.AddHostedService<DispatchOutboxJob>();
 

@@ -10,6 +10,8 @@ using StockFlow.Identity.Application.Employees;
 using StockFlow.Identity.Application.Passwords;
 using StockFlow.Identity.Application.Queries;
 using StockFlow.Identity.Application.SignIn;
+using StockFlow.Identity.Contracts;
+using StockFlow.Identity.Infrastructure.Contracts;
 using StockFlow.Identity.Infrastructure.Persistence;
 using StockFlow.Identity.Infrastructure.Queries;
 using StockFlow.Identity.Infrastructure.Tokens;
@@ -29,9 +31,7 @@ public static class IdentityModule
         ArgumentNullException.ThrowIfNull(jwt);
         jwt.EnsureValid();
 
-        // Not AddModuleDbContext: that requires a ModuleDbContext (see IdentityModuleDbContext).
-        services.AddDbContext<IdentityModuleDbContext>((provider, options) => options.UseModuleConnection(
-            provider.GetRequiredService<DatabaseSession>().Connection, IdentityModuleDbContext.Schema));
+        services.AddIdentityDirectory();
 
         // The core of ASP.NET Core Identity: UserManager, password hasher, validators. Not
         // AddIdentity(), which also adds cookie sign-in for server-rendered sites.
@@ -81,6 +81,21 @@ public static class IdentityModule
         services.AddScoped<ListCustomerAccountsHandler>();
         services.AddScoped<ListEmployeesHandler>();
 
+        return services;
+    }
+
+    /// <summary>
+    /// Only what other modules ask Identity (<see cref="ICustomerDirectory"/>), and the database
+    /// it reads. For a host that signs nobody in, like the Worker: it needs no signing key.
+    /// <see cref="AddIdentityModule"/> includes it.
+    /// </summary>
+    public static IServiceCollection AddIdentityDirectory(this IServiceCollection services)
+    {
+        // Not AddModuleDbContext: that requires a ModuleDbContext (see IdentityModuleDbContext).
+        services.AddDbContext<IdentityModuleDbContext>((provider, options) => options.UseModuleConnection(
+            provider.GetRequiredService<DatabaseSession>().Connection, IdentityModuleDbContext.Schema));
+
+        services.AddScoped<ICustomerDirectory, CustomerDirectory>();
         return services;
     }
 }

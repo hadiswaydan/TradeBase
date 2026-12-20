@@ -2,6 +2,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using StockFlow.BuildingBlocks.Application;
+using StockFlow.BuildingBlocks.Application.IntegrationEvents;
 using StockFlow.BuildingBlocks.Application.Persistence;
 using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.BuildingBlocks.Infrastructure.Persistence;
@@ -42,6 +43,35 @@ public static class BuildingBlocksServiceCollectionExtensions
     {
         services.AddDbContext<TContext>((provider, options) =>
             options.UseModuleConnection(provider.GetRequiredService<DatabaseSession>().Connection, schema));
+        return services;
+    }
+
+    /// <summary>
+    /// Registers, scoped, every class in <typeparamref name="T"/>'s assembly that implements
+    /// <see cref="IIntegrationEventHandler{TEvent}"/>, once per event it handles. The same idea
+    /// as FluentValidation's <c>AddValidatorsFromAssemblyContaining</c>. It also keeps the
+    /// module's Infrastructure from naming other modules' events (README rule 3).
+    /// </summary>
+    public static IServiceCollection AddIntegrationEventHandlersFromAssemblyContaining<T>(this IServiceCollection services)
+    {
+        foreach (var type in typeof(T).Assembly.GetTypes())
+        {
+            if (!type.IsClass || type.IsAbstract)
+            {
+                continue;
+            }
+
+            foreach (var implemented in type.GetInterfaces())
+            {
+                var isHandler = implemented.IsGenericType
+                    && implemented.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>);
+                if (isHandler)
+                {
+                    services.AddScoped(implemented, type);
+                }
+            }
+        }
+
         return services;
     }
 

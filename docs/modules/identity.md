@@ -141,6 +141,13 @@ API refuses to start without it. Locally:
 dotnet user-secrets set "Identity:Jwt:SigningKey" "<at least 32 random characters>" --project src/Hosts/StockFlow.Api
 ```
 
+**For other modules: `ICustomerDirectory`.** `GetContactAsync(customerId)` answers with the
+customer's company name and the emails of all its users, or null for an unknown customer.
+Notifications uses it to know who to email ([N3](notifications.md#6-module-decisions)).
+`AddIdentityModule(jwt)` registers it; a host that signs nobody in, like the Worker, calls
+`AddIdentityDirectory()` instead, which registers only the directory and Identity's database,
+so it needs no signing key.
+
 ---
 
 ## 6. Database
@@ -242,12 +249,10 @@ know why they can't sign in.
 - **Revoking tokens.** A suspended customer or a changed password doesn't end tokens already
   issued. Options: refresh tokens with short access tokens, or checking Identity's security
   stamp on each request.
-- **Email confirmation and password reset.** Both need Identity's token providers and the
-  Notifications module to send the email.
+- **Email confirmation and password reset.** Both need Identity's token providers and an
+  integration event for Notifications to send the email.
 - **Timing.** Signing in with an unknown email skips the password hash, so it answers slightly
   faster than a wrong password. Hashing a dummy password would close that.
-- **A contract for other modules.** Nothing needs one yet. Notifications will need the
-  customer's email (e.g. `ICustomerDirectory`) when it is built.
 
 ---
 

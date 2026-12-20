@@ -108,7 +108,7 @@ for real.
 
 No service: no other module needs to ask Payments anything yet. It holds one integration
 event, `PaymentSucceededIntegrationEvent`, written to the outbox when a payment succeeds
-([outbox.md](../outbox.md)). Notifications will learn about payments from it, not from a call.
+([outbox.md](../outbox.md)). Notifications learns about payments from it, not from a call.
 
 Payments itself calls Orders through `IOrderService`: `GetOrderAsync` and `ConfirmPaymentAsync`.
 

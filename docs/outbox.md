@@ -57,9 +57,9 @@ Placing an order, from the aggregate to a handler in another module:
 | `PaymentSucceededIntegrationEvent` | Payments (`Payment.RecordSucceededAttempt`) | The provider charged the customer; the order is confirmed in the same commit | PaymentId, OrderId, CustomerId, Amount, Currency |
 | `ShipmentShippedIntegrationEvent` | Fulfillment (`Shipment.Ship`) | The parcel left; the order is Shipped in the same commit | ShipmentId, OrderId, CustomerId, TrackingNumber |
 
-Each also has `OccurredAt`. These are the three Notifications needs (README, section 7). **No
-module handles them yet**: Notifications is the next step. Until then the dispatcher marks them
-processed with no handler to call.
+Each also has `OccurredAt`. Notifications handles all three: it emails the customer
+([notifications.md](modules/notifications.md)). An event no module handles is simply marked
+processed.
 
 ---
 
@@ -73,13 +73,14 @@ processed with no handler to call.
 
 The use case doesn't change: the unit of work picks the event up on its own.
 
-**A new handler** (say Notifications reacts to `OrderPlacedIntegrationEvent`):
+**A new handler** (how Notifications reacts to `OrderPlacedIntegrationEvent`):
 1. Notifications.Application references Orders.Contracts (and the reference goes into the
    architecture test's list, README section 3).
 2. A class implements `IIntegrationEventHandler<OrderPlacedIntegrationEvent>`. It stages its
    database changes and doesn't commit; the dispatcher commits them with the message.
-3. The module registers it (`AddScoped<IIntegrationEventHandler<…>, …>`), and the Worker adds
-   the module.
+3. The module registers its handlers with `AddIntegrationEventHandlersFromAssemblyContaining<T>()`,
+   which finds every handler in the assembly, and the Worker adds the module. (Naming the
+   events in the registration would make Infrastructure reference other modules' Contracts.)
 
 ---
 
@@ -166,7 +167,6 @@ not in the Worker, so the integration tests can run it directly.
 
 ## 8. Not done yet (known gaps)
 
-- **No handlers.** Notifications, the first consumer, is the next step.
 - **Clean-up.** Processed messages stay in the table forever. A job deleting those older than,
   say, 30 days would keep it small.
 - **A way to see and retry stuck messages.** A message given up after 5 attempts can only be

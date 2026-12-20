@@ -1,6 +1,6 @@
 # HTTP API
 
-Status: **built** for Identity, Catalog, Inventory, Orders, Payments and Fulfillment, with end-to-end tests
+Status: **built** for every module, with end-to-end tests
 (`tests/StockFlow.IntegrationTests/Api`). Written after the code, so it describes what exists.
 
 ---
@@ -148,6 +148,7 @@ command. That way an ID can't be given twice, once in the URL and once in the bo
 | `POST /api/shipments` | Staff | Create shipment for a Confirmed order | 201 |
 | `POST /api/shipments/{id}/start-picking` · `/pack` · `/deliver` | Staff | Next step (repeatable) | 204 |
 | `POST /api/shipments/{id}/ship` | Staff | Ship with tracking number (once) | 204 |
+| `GET /api/notifications?page=&pageSize=` | Customer | Emails sent to my business, newest first ([N6](modules/notifications.md#6-module-decisions)) | 200 |
 
 **Accepting a quote has two successful answers.** If prices and stock still match, the order is
 placed: 201, with the order's URL in `Location`. If something changed, nothing is placed and the

@@ -4,6 +4,11 @@
     <ProjectReference Include="..\StockFlow.Notifications.Domain\StockFlow.Notifications.Domain.csproj" />
     <ProjectReference Include="..\StockFlow.Notifications.Contracts\StockFlow.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\StockFlow.BuildingBlocks.Application\StockFlow.BuildingBlocks.Application.csproj" />
+    <!-- The events it reacts to (N1), and who to write to (N3). Contracts only (README rule 3). -->
+    <ProjectReference Include="..\..\Orders\StockFlow.Orders.Contracts\StockFlow.Orders.Contracts.csproj" />
+    <ProjectReference Include="..\..\Payments\StockFlow.Payments.Contracts\StockFlow.Payments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Fulfillment\StockFlow.Fulfillment.Contracts\StockFlow.Fulfillment.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\StockFlow.Identity.Contracts\StockFlow.Identity.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

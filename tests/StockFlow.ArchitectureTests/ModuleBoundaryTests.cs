@@ -91,6 +91,12 @@ public class ModuleBoundaryTests
             "StockFlow.Fulfillment.Application -> StockFlow.Orders.Contracts",
             // Consume the reservation when the shipment ships.
             "StockFlow.Fulfillment.Application -> StockFlow.Inventory.Contracts",
+            // Notifications reacts to these modules' integration events...
+            "StockFlow.Notifications.Application -> StockFlow.Orders.Contracts",
+            "StockFlow.Notifications.Application -> StockFlow.Payments.Contracts",
+            "StockFlow.Notifications.Application -> StockFlow.Fulfillment.Contracts",
+            // ...and asks Identity who to email.
+            "StockFlow.Notifications.Application -> StockFlow.Identity.Contracts",
         };
 
         var actual = new List<string>();

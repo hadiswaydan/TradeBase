@@ -3,14 +3,15 @@
 Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
 reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 
-> Status: **Catalog, Inventory, Orders, Identity, Payments and Fulfillment are complete** from
+> Status: **all seven modules are complete** (Catalog, Inventory, Orders, Identity, Payments,
+> Fulfillment and Notifications) from
 > domain to infrastructure (EF Core, SQL Server), including checkout (quote → accept → order +
 > reservation in one transaction), simulated payments that confirm the order, shipments from
 > picking to delivery, the Worker job that expires unpaid orders, and sign-in with ASP.NET Core
 > Identity and JWT access tokens. Shared persistence (unit of work, retry in a fresh scope, F5)
-> exists, and an HTTP API exposes all six modules ([docs/api.md](docs/api.md)). A transactional
-> outbox carries integration events to the Worker ([docs/outbox.md](docs/outbox.md));
-> Notifications, their first consumer, is still empty.
+> exists, and an HTTP API exposes them ([docs/api.md](docs/api.md)). A transactional outbox
+> carries integration events to the Worker ([docs/outbox.md](docs/outbox.md)), where
+> Notifications emails the customer when an order is placed, paid and shipped.
 
 ---
 
@@ -39,7 +40,7 @@ StockFlow/
 │       ├── Identity/       │    StockFlow.<Module>.Contracts
 │       └── Notifications/  ┘
 └── tests/
-    ├── Modules/StockFlow.<Module>.UnitTests   Catalog, Inventory, Orders, Identity, Payments, Fulfillment
+    ├── Modules/StockFlow.<Module>.UnitTests   every module
     ├── StockFlow.IntegrationTests             Real API + real SQL Server
     └── StockFlow.ArchitectureTests            Enforces the dependency rules below
 ```
@@ -79,9 +80,13 @@ Cross-module (Application → other module's Contracts ONLY):
   Payments.Application     ──► Orders.Contracts       (confirm order on successful payment)
   Fulfillment.Application  ──► Orders.Contracts       (work queue, order status changes)
                            ──► Inventory.Contracts    (consume reservation on shipment)
+  Notifications.Application ─► Orders.Contracts       (react to "order placed")
+                           ──► Payments.Contracts     (react to "payment succeeded")
+                           ──► Fulfillment.Contracts  (react to "shipment shipped")
+                           ──► Identity.Contracts     (who to email)
 ```
 
-Catalog, Identity and Notifications don't depend on any other module yet. Add a
+Catalog and Identity don't depend on any other module. Add a
 cross-module reference only when a use case actually needs it, and be able to say which one.
 
 ## 4. Rules the ArchitectureTests project enforces
@@ -120,7 +125,6 @@ map its own entities, and rule 3 keeps other modules' entities out of reach.
 | Worker is a separate host | Outbox dispatch and the 15-minute payment expiration run independently of HTTP traffic. It reuses the same module Infrastructure. |
 | Central Package Management | One version per package across 40 projects. No version drift. |
 | `TreatWarningsAsErrors` | Nullable warnings become build errors, so null bugs surface at compile time. |
-| No Notifications unit-test project yet | Notifications is mostly infrastructure. Add it when it has logic worth testing. (Identity got one once sign-in had rules of its own.) |
 | No frontend yet | The spec prioritizes inventory + checkout. A `frontend/` (React + TS, Vite) comes later. |
 
 ## 6. Design documents
@@ -135,6 +139,7 @@ map its own entities, and rule 3 keeps other modules' entities out of reach.
 | [docs/modules/identity.md](docs/modules/identity.md) | Identity module: users, customer accounts, employees, tokens; decisions ID1–ID8, known gaps |
 | [docs/modules/payments.md](docs/modules/payments.md) | Payments module: payments, attempts, idempotency, the simulated provider; decisions P1–P5, known gaps |
 | [docs/modules/fulfillment.md](docs/modules/fulfillment.md) | Fulfillment module: shipments from the work queue to delivery; decisions FU1–FU5, known gaps |
+| [docs/modules/notifications.md](docs/modules/notifications.md) | Notifications module: emails from integration events, sent once per person; decisions N1–N6, known gaps |
 | [docs/api.md](docs/api.md) | HTTP API: endpoints, who may call them, error responses; decisions A1–A5, known gaps |
 | [docs/outbox.md](docs/outbox.md) | Transactional outbox: integration events, how they're written and delivered; decisions OB1–OB6, known gaps |
 
@@ -144,7 +149,7 @@ map its own entities, and rule 3 keeps other modules' entities out of reach.
    module~~, ~~HTTP endpoints~~, ~~Payments module~~ and ~~Fulfillment module~~: done.
 2. ~~Architecture tests~~: done (section 4).
 3. ~~Transactional outbox~~: done ([docs/outbox.md](docs/outbox.md)).
-4. Notifications module, fed by the outbox: order placed, payment received, order shipped.
+4. ~~Notifications module~~: done ([docs/modules/notifications.md](docs/modules/notifications.md)).
 
 ## 8. Running the API locally
 
