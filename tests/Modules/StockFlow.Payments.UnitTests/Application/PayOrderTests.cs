@@ -20,6 +20,7 @@ public sealed class PayOrderTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly TestClock _clock = new();
     private readonly CustomerId _customer = CustomerId.New();
+    private readonly UserId _user = UserId.New();
 
     private PayOrderHandler Handler() => new(new PayOrderValidator(), _payments, _orders, _gateway, _unitOfWork, _clock);
 
@@ -40,7 +41,7 @@ public sealed class PayOrderTests
 
     private Task<Result<PaymentAttemptResult>> PayAsync(OrderId orderId, string key, CustomerId? customer = null) =>
         Handler().HandleAsync(
-            new PayOrderCommand(orderId.Value, (customer ?? _customer).Value, key, "any-token"),
+            new PayOrderCommand(orderId.Value, (customer ?? _customer).Value, _user.Value, key, "any-token"),
             CancellationToken.None);
 
     [Fact]
@@ -52,6 +53,7 @@ public sealed class PayOrderTests
 
         Assert.True(result.Value.Succeeded);
         Assert.Equal([orderId], _orders.Confirmed);
+        Assert.Equal([_user], _orders.PaidBy);
         Assert.Equal(1, _unitOfWork.Commits);
 
         var payment = Assert.Single(_payments.Payments);

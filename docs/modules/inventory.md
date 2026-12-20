@@ -160,7 +160,7 @@ Immutable record, no status (D4).
 | `SourceWarehouseId`, `DestinationWarehouseId` | Must differ |
 | `Items` | `TransferItem(ProductId, Quantity)`, each product once, quantity > 0 |
 | `CreatedAt` | |
-| `CreatedBy` | **Deferred** until Identity exists (see 4.5) |
+| `CreatedBy` | The employee's `UserId` (from the token). Its movements record the same person. |
 
 Created only together with the balance changes it describes.
 
@@ -176,7 +176,7 @@ Append-only. Never updated, never deleted.
 | `QuantityChange` | **Signed**: + for Receipt / TransferIn, − for Shipment / TransferOut |
 | `ReferenceType`, `ReferenceId` | What caused it: a receipt, an order, a transfer |
 | `OccurredAt` | |
-| `PerformedBy` | **Deferred.** There is no user ID type until Identity is designed. Who performed an operation will be added then, for movements and transfers together. |
+| `PerformedBy` | The employee's `UserId`: who received, transferred or shipped. Every movement has one, because stock only moves when a person acts (expiration releases reservations, which is not a movement). No foreign key to Identity's tables (D8). |
 
 **Why signed:** it gives a free audit check. For every balance,
 **sum of `QuantityChange` = `OnHand`.** An integration test can assert this after every scenario,
@@ -346,6 +346,9 @@ thin adapter over them.
   type* (like Catalog's `Money`), because a transfer's two movements share one reference object
   and an *owned* type can belong to only one parent. EF Core 10 can't index complex-type columns.
   No query needs the index yet; add it when one does.
+- **Who moved the stock was added after Identity.** `PerformedBy` on movements and `CreatedBy`
+  on transfers came in a second migration, `RecordWhoMovedStock`. The use cases take the user
+  from the command; `ConsumeReservationAsync` takes the employee who shipped.
 - **Two more CHECKs than the sketch:** `Priority >= 1` on warehouses and `QuantityChange <> 0`
   on movements.
 - **Deadlock ordering is left to EF.** EF sorts the UPDATE statements of one save by table and

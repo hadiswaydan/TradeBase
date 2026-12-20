@@ -43,17 +43,17 @@ internal sealed class OrderService(
         return confirmed.Select(ToInfo).ToList();
     }
 
-    public Task<Result> ConfirmPaymentAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        confirm.HandleAsync(orderId, cancellationToken);
+    public Task<Result> ConfirmPaymentAsync(OrderId orderId, UserId paidBy, CancellationToken cancellationToken) =>
+        confirm.HandleAsync(orderId, paidBy, cancellationToken);
 
-    public Task<Result> StartProcessingAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        startProcessing.HandleAsync(orderId, cancellationToken);
+    public Task<Result> StartProcessingAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
+        startProcessing.HandleAsync(orderId, performedBy, cancellationToken);
 
-    public Task<Result> MarkShippedAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        markShipped.HandleAsync(orderId, cancellationToken);
+    public Task<Result> MarkShippedAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
+        markShipped.HandleAsync(orderId, performedBy, cancellationToken);
 
-    public Task<Result> MarkDeliveredAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        markDelivered.HandleAsync(orderId, cancellationToken);
+    public Task<Result> MarkDeliveredAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
+        markDelivered.HandleAsync(orderId, performedBy, cancellationToken);
 
     private static OrderInfo ToInfo(Order order)
     {

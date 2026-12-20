@@ -66,7 +66,7 @@ public sealed class QuotesController(UseCaseRunner runner) : ApiController(runne
     [ProducesResponseType<AcceptQuoteResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Accept(Guid quoteId, CancellationToken cancellationToken)
     {
-        var command = new AcceptQuoteCommand(quoteId, CurrentCustomerId());
+        var command = new AcceptQuoteCommand(quoteId, CurrentCustomerId(), CurrentUserId());
         var result = await Runner.RunAsync<AcceptQuoteHandler, Result<AcceptQuoteResponse>>(
             handler => handler.HandleAsync(command, cancellationToken));
         if (result.IsFailure)

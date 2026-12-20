@@ -1,4 +1,3 @@
-using StockFlow.Identity.Domain.Users;
 using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
 

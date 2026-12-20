@@ -46,7 +46,7 @@ internal sealed class InventoryWorld
     public InventoryBalance AddStock(WarehouseId warehouseId, ProductId productId, int onHand, int reserved = 0)
     {
         var balance = InventoryBalance.Open(warehouseId, productId);
-        balance.Receive(Qty(onHand), AnyReceipt(), Now);
+        balance.Receive(Qty(onHand), AnyReceipt(), Clerk, Now);
         if (reserved > 0)
         {
             balance.Reserve(Qty(reserved));

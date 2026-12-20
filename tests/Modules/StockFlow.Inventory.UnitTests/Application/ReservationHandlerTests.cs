@@ -109,7 +109,7 @@ public class ReservationHandlerTests
     {
         await Reserve(new StockLine(_keyboard, 6));
 
-        var result = await _world.ConsumeReservation().HandleAsync(_order, CancellationToken.None);
+        var result = await _world.ConsumeReservation().HandleAsync(_order, Clerk, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         var balance = _world.Balances.Of(_warehouse.Id, _keyboard);
@@ -128,11 +128,11 @@ public class ReservationHandlerTests
         var cancelled = OrderId.New();
         await ReserveFor(shipped, new StockLine(_keyboard, 1));
         await ReserveFor(cancelled, new StockLine(_keyboard, 1));
-        await _world.ConsumeReservation().HandleAsync(shipped, CancellationToken.None);
+        await _world.ConsumeReservation().HandleAsync(shipped, Clerk, CancellationToken.None);
         await _world.ReleaseReservation().HandleAsync(cancelled, StockReleaseReason.Expired, CancellationToken.None);
 
         var releaseShipped = await _world.ReleaseReservation().HandleAsync(shipped, StockReleaseReason.Cancelled, CancellationToken.None);
-        var consumeCancelled = await _world.ConsumeReservation().HandleAsync(cancelled, CancellationToken.None);
+        var consumeCancelled = await _world.ConsumeReservation().HandleAsync(cancelled, Clerk, CancellationToken.None);
 
         Assert.Equal(InventoryErrors.ReservationAlreadyConsumed, releaseShipped.Error);
         Assert.Equal(InventoryErrors.ReservationNotActive, consumeCancelled.Error);

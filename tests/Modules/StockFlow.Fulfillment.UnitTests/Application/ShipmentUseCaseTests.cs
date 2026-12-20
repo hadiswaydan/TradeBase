@@ -16,6 +16,7 @@ public sealed class ShipmentUseCaseTests
     private readonly FakeInventoryService _inventory = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly TestClock _clock = new();
+    private readonly UserId _clerk = UserId.New();
 
     // ---- Create ------------------------------------------------------------------------------
 
@@ -126,6 +127,10 @@ public sealed class ShipmentUseCaseTests
         Assert.Equal("1Z-ABC", shipment.TrackingNumber!.Value);
         Assert.Equal([order.OrderId], _inventory.Consumed);
         Assert.Equal(OrderState.Shipped, _orders.StateOf(order.OrderId));
+
+        // The employee is recorded on the stock movements and in the order's history.
+        Assert.Equal([_clerk], _inventory.ShippedBy);
+        Assert.Equal(_clerk, _orders.Actors[^1]);
         Assert.Equal(commitsBefore + 1, _unitOfWork.Commits);
     }
 
@@ -190,7 +195,7 @@ public sealed class ShipmentUseCaseTests
         await ShipAsync(shipment.Id.Value, "1Z-ABC");
         _clock.Now = TestData.Now.AddDays(2);
 
-        var result = await new MarkDeliveredHandler(_shipments, _orders, _unitOfWork, _clock).HandleAsync(shipment.Id.Value, default);
+        var result = await new MarkDeliveredHandler(_shipments, _orders, _unitOfWork, _clock).HandleAsync(shipment.Id.Value, _clerk.Value, default);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(ShipmentStatus.Delivered, shipment.Status);
@@ -218,11 +223,11 @@ public sealed class ShipmentUseCaseTests
 
     private Task<Result<Guid>> CreateAsync(OrderId orderId) =>
         new CreateShipmentHandler(new CreateShipmentValidator(), _shipments, _orders, _unitOfWork, _clock)
-            .HandleAsync(new CreateShipmentCommand(orderId.Value), default);
+            .HandleAsync(new CreateShipmentCommand(orderId.Value, _clerk.Value), default);
 
     private Task<Result> ShipAsync(Guid shipmentId, string trackingNumber) =>
         new ShipShipmentHandler(new ShipShipmentValidator(), _shipments, _inventory, _orders, _unitOfWork, _clock)
-            .HandleAsync(new ShipShipmentCommand(shipmentId, trackingNumber), default);
+            .HandleAsync(new ShipShipmentCommand(shipmentId, trackingNumber, _clerk.Value), default);
 
     private async Task<(OrderInfo Order, Shipment Shipment)> PackedShipmentAsync()
     {

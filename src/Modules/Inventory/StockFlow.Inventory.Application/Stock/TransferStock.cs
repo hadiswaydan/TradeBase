@@ -11,10 +11,12 @@ using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Inventory.Application.Stock;
 
+/// <param name="UserId">The signed-in employee, from the token: recorded on the transfer and its movements.</param>
 public sealed record TransferStockCommand(
     Guid SourceWarehouseId,
     Guid DestinationWarehouseId,
-    IReadOnlyList<StockLineInput> Lines);
+    IReadOnlyList<StockLineInput> Lines,
+    Guid UserId);
 
 public sealed class TransferStockValidator : AbstractValidator<TransferStockCommand>
 {
@@ -26,6 +28,7 @@ public sealed class TransferStockValidator : AbstractValidator<TransferStockComm
             .NotEqual(command => command.SourceWarehouseId)
             .WithMessage("The destination must be a different warehouse.");
         RuleFor(command => command.Lines).NotEmpty().SetValidator(new StockLinesValidator());
+        RuleFor(command => command.UserId).NotEmpty();
     }
 }
 
@@ -78,11 +81,13 @@ public sealed class TransferStockHandler(
 
         var destination = await Balances.LoadOrOpenAsync(balances, destinationId, productIds, cancellationToken);
 
+        var movedBy = new UserId(command.UserId);
         var now = clock.GetUtcNow();
         var transfer = StockTransfer.Create(
             sourceId,
             destinationId,
             lines.Select(line => new TransferItem(line.ProductId, new Quantity(line.Quantity))),
+            movedBy,
             now);
         transfers.Add(transfer);
 
@@ -90,9 +95,9 @@ public sealed class TransferStockHandler(
         foreach (var item in transfer.Items)
         {
             // Can't fail: the shortage check above saw the same balances in this same scope.
-            var outgoing = source[item.ProductId].TransferOut(item.Quantity, reference, now).Value;
+            var outgoing = source[item.ProductId].TransferOut(item.Quantity, reference, movedBy, now).Value;
             movements.Add(outgoing);
-            movements.Add(destination[item.ProductId].TransferIn(item.Quantity, reference, now));
+            movements.Add(destination[item.ProductId].TransferIn(item.Quantity, reference, movedBy, now));
         }
 
         await Balances.CommitAsync(unitOfWork, cancellationToken);

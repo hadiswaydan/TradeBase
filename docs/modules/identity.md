@@ -79,8 +79,8 @@ lives in a use case (same as Catalog).
 | `FullName` | Up to 200 characters |
 | `IsActive`, `CreatedAt`, `DeactivatedAt` | Deactivating keeps the row |
 
-`UserId` lives in Identity.Domain because only Identity uses it (D7). It moves to SharedKernel
-when Orders' history or Inventory's movements start recording a user (see section 9).
+`UserId` lives in SharedKernel (D7). It started in Identity.Domain, and moved once Orders'
+history (O7) and Inventory's movements and transfers started recording who acted.
 
 ---
 
@@ -246,8 +246,6 @@ know why they can't sign in.
   Notifications module to send the email.
 - **Timing.** Signing in with an unknown email skips the password hash, so it answers slightly
   faster than a wrong password. Hashing a dummy password would close that.
-- **Who did it.** Orders' history (O7) and Inventory's `PerformedBy` (I4) still record actors as
-  text. With users in place, `UserId` can move to SharedKernel and be recorded instead.
 - **A contract for other modules.** Nothing needs one yet. Notifications will need the
   customer's email (e.g. `ICustomerDirectory`) when it is built.
 

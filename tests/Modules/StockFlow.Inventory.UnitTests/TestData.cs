@@ -14,6 +14,9 @@ internal static class TestData
 
     public static Quantity Qty(int value) => new(value);
 
+    /// <summary>The employee who moves stock in these tests.</summary>
+    public static readonly UserId Clerk = UserId.New();
+
     public static MovementReference AnyReceipt() => MovementReference.ForReceipt(Guid.CreateVersion7());
 
     public static MovementReference AnyOrder() => MovementReference.ForOrder(OrderId.New());
@@ -27,7 +30,7 @@ internal static class TestData
 
         if (onHand > 0)
         {
-            balance.Receive(Qty(onHand), AnyReceipt(), Now);
+            balance.Receive(Qty(onHand), AnyReceipt(), Clerk, Now);
         }
 
         if (reserved > 0)

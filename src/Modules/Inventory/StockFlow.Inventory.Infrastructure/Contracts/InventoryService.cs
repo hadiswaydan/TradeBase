@@ -36,6 +36,6 @@ internal sealed class InventoryService(
     public Task<Result> ReleaseReservationAsync(OrderId orderId, StockReleaseReason reason, CancellationToken cancellationToken) =>
         release.HandleAsync(orderId, reason, cancellationToken);
 
-    public Task<Result> ConsumeReservationAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        consume.HandleAsync(orderId, cancellationToken);
+    public Task<Result> ConsumeReservationAsync(OrderId orderId, UserId shippedBy, CancellationToken cancellationToken) =>
+        consume.HandleAsync(orderId, shippedBy, cancellationToken);
 }

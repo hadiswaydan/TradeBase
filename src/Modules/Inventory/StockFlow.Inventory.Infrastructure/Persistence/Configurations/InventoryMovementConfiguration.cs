@@ -28,6 +28,9 @@ internal sealed class InventoryMovementConfiguration : IEntityTypeConfiguration<
         // EF then writes and reads them through the compiler-generated backing field.
         builder.Property(movement => movement.QuantityChange);
 
+        // Identity's user ID. No foreign key: Identity's tables belong to another module (D8).
+        builder.Property(movement => movement.PerformedBy);
+
         builder.Property(movement => movement.Type).HasConversion<string>().HasMaxLength(20);
 
         // The reference is a value object: two columns on the movement row, no table or ID of its

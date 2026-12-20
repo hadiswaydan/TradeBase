@@ -169,8 +169,9 @@ WarehouseStaff policy (which accepts administrators). Customers get
 - **Carrier integration.** The tracking number is typed in; nothing checks it with a carrier,
   and delivery is recorded by staff, not reported by the carrier.
 - **Returns.** A delivered order is final.
-- **Who did it.** Orders records `fulfillment` as the actor for its changes; the staff member's
-  ID isn't recorded yet.
+- **Who picked and packed.** The employee who creates, ships and delivers a shipment is
+  recorded in the order's history (O7), and the one who ships it on the stock movements. Picking
+  and packing change only the shipment, which doesn't record who did them.
 - **Paging.** Lists return at most 100 rows.
 - **Events.** No `OrderShipped` message for Notifications until the outbox exists.
 

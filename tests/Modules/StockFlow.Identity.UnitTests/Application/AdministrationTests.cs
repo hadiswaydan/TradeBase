@@ -5,7 +5,7 @@ using StockFlow.Identity.Application.Employees;
 using StockFlow.Identity.Application.Passwords;
 using StockFlow.Identity.Contracts;
 using StockFlow.Identity.Domain.Customers;
-using StockFlow.Identity.Domain.Users;
+using StockFlow.SharedKernel.Ids;
 
 namespace StockFlow.Identity.UnitTests.Application;
 

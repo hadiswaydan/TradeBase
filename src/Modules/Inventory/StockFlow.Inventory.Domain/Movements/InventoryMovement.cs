@@ -28,6 +28,7 @@ public sealed class InventoryMovement : Entity<MovementId>
         MovementType type,
         int quantityChange,
         MovementReference reference,
+        UserId performedBy,
         DateTimeOffset occurredAt)
         : base(id)
     {
@@ -36,6 +37,7 @@ public sealed class InventoryMovement : Entity<MovementId>
         Type = type;
         QuantityChange = quantityChange;
         Reference = reference;
+        PerformedBy = performedBy;
         OccurredAt = occurredAt;
     }
 
@@ -58,6 +60,13 @@ public sealed class InventoryMovement : Entity<MovementId>
 
     public MovementReference Reference { get; }
 
+    /// <summary>
+    /// The employee who received, transferred or shipped the stock. Every movement has one: stock
+    /// only moves when a person does something (expiration releases reservations, which isn't a
+    /// movement).
+    /// </summary>
+    public UserId PerformedBy { get; }
+
     public DateTimeOffset OccurredAt { get; }
 
     /// <summary>
@@ -69,8 +78,11 @@ public sealed class InventoryMovement : Entity<MovementId>
         MovementType type,
         Quantity quantity,
         MovementReference reference,
+        UserId performedBy,
         DateTimeOffset occurredAt)
     {
+        ArgumentNullException.ThrowIfNull(performedBy);
+
         var change = type switch
         {
             MovementType.Receipt or MovementType.TransferIn => quantity.Value,
@@ -85,6 +97,7 @@ public sealed class InventoryMovement : Entity<MovementId>
             type,
             change,
             reference,
+            performedBy,
             occurredAt);
     }
 }

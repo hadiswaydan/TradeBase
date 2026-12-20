@@ -43,5 +43,5 @@ internal sealed class OrdersWorld
     }
 
     public Task<StockFlow.SharedKernel.Results.Result<AcceptQuoteResponse>> AcceptAsync(Guid quoteId) =>
-        AcceptQuote().HandleAsync(new AcceptQuoteCommand(quoteId, CustomerId), CancellationToken.None);
+        AcceptQuote().HandleAsync(new AcceptQuoteCommand(quoteId, CustomerId, TestData.User.Value), CancellationToken.None);
 }

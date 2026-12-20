@@ -4,7 +4,7 @@ using StockFlow.BuildingBlocks.Application.Validation;
 using StockFlow.Identity.Application.Abstractions;
 using StockFlow.Identity.Contracts;
 using StockFlow.Identity.Domain.Employees;
-using StockFlow.Identity.Domain.Users;
+using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Identity.Application.Employees;

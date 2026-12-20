@@ -18,8 +18,13 @@ public sealed class StockTransfersController(UseCaseRunner runner) : ApiControll
     /// </summary>
     [HttpPost]
     [ProducesResponseType<IdResponse>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Transfer(TransferStockCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Transfer(TransferStockRequest request, CancellationToken cancellationToken)
     {
+        var command = new TransferStockCommand(
+            request.SourceWarehouseId,
+            request.DestinationWarehouseId,
+            request.Lines,
+            CurrentUserId());
         var result = await Runner.RunAsync<TransferStockHandler, Result<Guid>>(
             handler => handler.HandleAsync(command, cancellationToken));
         if (result.IsFailure)
@@ -31,3 +36,9 @@ public sealed class StockTransfersController(UseCaseRunner runner) : ApiControll
         return Ok(new IdResponse(result.Value));
     }
 }
+
+/// <summary>The body of <c>POST /api/stock-transfers</c>. Who moves the stock comes from the token (A4).</summary>
+public sealed record TransferStockRequest(
+    Guid SourceWarehouseId,
+    Guid DestinationWarehouseId,
+    IReadOnlyList<StockLineInput> Lines);

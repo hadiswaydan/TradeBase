@@ -232,8 +232,11 @@ has only a code and a message.
 **O6. Accepting is idempotent.** An accepted quote returns its order. The database backs this
 up with the unique index on `Orders.QuoteId`.
 
-**O7. History records *who* as text until Identity exists.** `customer:{id}`, `system`
-(Worker), `payments`, `fulfillment`. When users exist, this becomes a user reference.
+**O7. History records which user took each step.** `user:{id}` for every step a person
+takes: the customer's user who places, pays or cancels, the employee who starts, ships or
+delivers the shipment. Only the Worker's expiration records `system`. The user comes from the
+token (A4); Payments and Fulfillment pass it through `IOrderService`. It stays one text column,
+so both kinds fit. (Before Identity existed, the module that acted was recorded instead.)
 
 **O8. Customer ownership is checked in the use case.** Handlers take the customer ID as input
 (the API will take it from the signed-in user). Someone else's quote or order returns

@@ -54,6 +54,9 @@ internal sealed class FakeOrderService : IOrderService
 
     public OrderState StateOf(OrderId orderId) => _orders[orderId].State;
 
+    /// <summary>Who Fulfillment said did each status change, in order.</summary>
+    public List<UserId> Actors { get; } = [];
+
     public Task<OrderInfo?> GetOrderAsync(OrderId orderId, CancellationToken cancellationToken) =>
         Task.FromResult(_orders.GetValueOrDefault(orderId));
 
@@ -66,21 +69,22 @@ internal sealed class FakeOrderService : IOrderService
             .Take(max)
             .ToList());
 
-    public Task<Result> StartProcessingAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        Task.FromResult(Advance(orderId, OrderState.Confirmed, OrderState.Processing));
+    public Task<Result> StartProcessingAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
+        Task.FromResult(Advance(orderId, OrderState.Confirmed, OrderState.Processing, performedBy));
 
-    public Task<Result> MarkShippedAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        Task.FromResult(Advance(orderId, OrderState.Processing, OrderState.Shipped));
+    public Task<Result> MarkShippedAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
+        Task.FromResult(Advance(orderId, OrderState.Processing, OrderState.Shipped, performedBy));
 
-    public Task<Result> MarkDeliveredAsync(OrderId orderId, CancellationToken cancellationToken) =>
-        Task.FromResult(Advance(orderId, OrderState.Shipped, OrderState.Delivered));
+    public Task<Result> MarkDeliveredAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
+        Task.FromResult(Advance(orderId, OrderState.Shipped, OrderState.Delivered, performedBy));
 
-    public Task<Result> ConfirmPaymentAsync(OrderId orderId, CancellationToken cancellationToken) =>
+    public Task<Result> ConfirmPaymentAsync(OrderId orderId, UserId paidBy, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Fulfillment never calls this.");
 
     // Same rule as Order.Advance: one allowed previous state, and a repeat is a no-op.
-    private Result Advance(OrderId orderId, OrderState from, OrderState to)
+    private Result Advance(OrderId orderId, OrderState from, OrderState to, UserId performedBy)
     {
+        Actors.Add(performedBy);
         var order = _orders[orderId];
         if (order.State == to)
         {
@@ -102,10 +106,12 @@ internal sealed class FakeInventoryService : IInventoryService
 {
     public List<OrderId> Consumed { get; } = [];
 
+    public List<UserId> ShippedBy { get; } = [];
+
     /// <summary>Makes ConsumeReservation fail, as Inventory would for an already-released reservation.</summary>
     public Error? ConsumeFails { get; set; }
 
-    public Task<Result> ConsumeReservationAsync(OrderId orderId, CancellationToken cancellationToken)
+    public Task<Result> ConsumeReservationAsync(OrderId orderId, UserId shippedBy, CancellationToken cancellationToken)
     {
         if (ConsumeFails is { } error)
         {
@@ -113,6 +119,7 @@ internal sealed class FakeInventoryService : IInventoryService
         }
 
         Consumed.Add(orderId);
+        ShippedBy.Add(shippedBy);
         return Task.FromResult(Result.Success());
     }
 

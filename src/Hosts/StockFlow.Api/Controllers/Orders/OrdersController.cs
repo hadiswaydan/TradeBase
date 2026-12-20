@@ -59,7 +59,7 @@ public sealed class OrdersController(UseCaseRunner runner) : ApiController(runne
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Cancel(Guid orderId, CancellationToken cancellationToken)
     {
-        var command = new CancelOrderCommand(orderId, CurrentCustomerId());
+        var command = new CancelOrderCommand(orderId, CurrentCustomerId(), CurrentUserId());
         var result = await Runner.RunAsync<CancelOrderHandler, Result>(
             handler => handler.HandleAsync(command, cancellationToken));
         if (result.IsFailure)

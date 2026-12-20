@@ -4,9 +4,13 @@ namespace StockFlow.Orders.Domain.Common;
 
 /// <summary>
 /// Who changed an order's status, as written to its history (spec 1.5: "all transitions are
-/// recorded"). A plain string for now: there are no user accounts yet (Identity is not built),
-/// so the customer is recorded by ID and everything else by the module that acted.
+/// recorded"; O7). Every step a person takes records their user ID: the customer's user who
+/// placed, cancelled or paid, the employee who started, shipped or delivered the shipment. Only
+/// the Worker's expiration, which no person triggers, records <see cref="System"/>.
 /// </summary>
+/// <remarks>
+/// Stored as text, <c>user:{id}</c> or <c>system</c>, so one column holds both kinds.
+/// </remarks>
 public static class OrderActors
 {
     public const int MaxLength = 100;
@@ -14,15 +18,9 @@ public static class OrderActors
     /// <summary>The Worker's expiration job (D3).</summary>
     public const string System = "system";
 
-    /// <summary>Payments confirming a successful payment.</summary>
-    public const string Payments = "payments";
-
-    /// <summary>Fulfillment reporting picking, shipping and delivery (D2).</summary>
-    public const string Fulfillment = "fulfillment";
-
-    public static string Customer(CustomerId customerId)
+    public static string User(UserId userId)
     {
-        ArgumentNullException.ThrowIfNull(customerId);
-        return $"customer:{customerId}";
+        ArgumentNullException.ThrowIfNull(userId);
+        return $"user:{userId}";
     }
 }

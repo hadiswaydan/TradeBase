@@ -30,6 +30,9 @@ internal sealed class FakeOrderService : IOrderService
 
     public List<OrderId> Confirmed { get; } = [];
 
+    /// <summary>Who Payments said paid, for each confirmation.</summary>
+    public List<UserId> PaidBy { get; } = [];
+
     /// <summary>Makes ConfirmPayment fail, as if the deadline passed a moment ago (D3).</summary>
     public Error? ConfirmFails { get; set; }
 
@@ -38,7 +41,7 @@ internal sealed class FakeOrderService : IOrderService
     public Task<OrderInfo?> GetOrderAsync(OrderId orderId, CancellationToken cancellationToken) =>
         Task.FromResult(_orders.GetValueOrDefault(orderId));
 
-    public Task<Result> ConfirmPaymentAsync(OrderId orderId, CancellationToken cancellationToken)
+    public Task<Result> ConfirmPaymentAsync(OrderId orderId, UserId paidBy, CancellationToken cancellationToken)
     {
         if (ConfirmFails is { } error)
         {
@@ -46,6 +49,7 @@ internal sealed class FakeOrderService : IOrderService
         }
 
         Confirmed.Add(orderId);
+        PaidBy.Add(paidBy);
         _orders[orderId] = _orders[orderId] with { State = OrderState.Confirmed };
         return Task.FromResult(Result.Success());
     }
@@ -56,13 +60,13 @@ internal sealed class FakeOrderService : IOrderService
         CancellationToken cancellationToken) =>
         throw new NotSupportedException("Payments never calls this.");
 
-    public Task<Result> StartProcessingAsync(OrderId orderId, CancellationToken cancellationToken) =>
+    public Task<Result> StartProcessingAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Payments never calls this.");
 
-    public Task<Result> MarkShippedAsync(OrderId orderId, CancellationToken cancellationToken) =>
+    public Task<Result> MarkShippedAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Payments never calls this.");
 
-    public Task<Result> MarkDeliveredAsync(OrderId orderId, CancellationToken cancellationToken) =>
+    public Task<Result> MarkDeliveredAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Payments never calls this.");
 }
 

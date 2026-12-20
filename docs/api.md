@@ -84,8 +84,9 @@ Administrators can do warehouse work too: the WarehouseStaff policy accepts both
 
 **A4. Who is acting comes from the token, never from the request.** Orders' commands take a
 `CustomerId`, but no request body has one: the controller reads it from the token
-(`CurrentCustomerId()`). The same goes for the acting administrator when deactivating an
-employee. Where a command also needs an ID from the URL (`PUT /api/products/{id}`), the body is
+(`CurrentCustomerId()`). The same goes for the signed-in user (`CurrentUserId()`), which
+Orders' history and Inventory's movements record as who acted, and for the acting
+administrator when deactivating an employee. Where a command also needs an ID from the URL (`PUT /api/products/{id}`), the body is
 a small request record without it (`UpdateProductDetailsRequest`), and the controller builds the
 command. That way an ID can't be given twice, once in the URL and once in the body.
 

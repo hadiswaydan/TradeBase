@@ -35,20 +35,26 @@ public interface IOrderService
         int max,
         CancellationToken cancellationToken);
 
+    // The status changes below take the user who acted, for the order's history (O7).
+
     /// <summary>
     /// Payment succeeded: PendingPayment → Confirmed. Fails if the order expired, was cancelled,
     /// or its payment deadline has passed (D3).
     /// </summary>
-    Task<Result> ConfirmPaymentAsync(OrderId orderId, CancellationToken cancellationToken);
+    /// <param name="paidBy">The customer's user who paid.</param>
+    Task<Result> ConfirmPaymentAsync(OrderId orderId, UserId paidBy, CancellationToken cancellationToken);
 
     /// <summary>Shipment created: Confirmed → Processing.</summary>
-    Task<Result> StartProcessingAsync(OrderId orderId, CancellationToken cancellationToken);
+    /// <param name="performedBy">The employee who created the shipment.</param>
+    Task<Result> StartProcessingAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken);
 
     /// <summary>Shipment left the warehouse: Processing → Shipped.</summary>
-    Task<Result> MarkShippedAsync(OrderId orderId, CancellationToken cancellationToken);
+    /// <param name="performedBy">The employee who shipped it.</param>
+    Task<Result> MarkShippedAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken);
 
     /// <summary>Shipment arrived: Shipped → Delivered.</summary>
-    Task<Result> MarkDeliveredAsync(OrderId orderId, CancellationToken cancellationToken);
+    /// <param name="performedBy">The employee who recorded the delivery.</param>
+    Task<Result> MarkDeliveredAsync(OrderId orderId, UserId performedBy, CancellationToken cancellationToken);
 }
 
 /// <summary>An order as other modules see it.</summary>

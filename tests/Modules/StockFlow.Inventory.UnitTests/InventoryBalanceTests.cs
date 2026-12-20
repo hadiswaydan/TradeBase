@@ -29,7 +29,7 @@ public class InventoryBalanceTests
         var balance = Balance(onHand: 4);
         var reference = AnyReceipt();
 
-        var movement = balance.Receive(Qty(6), reference, Now);
+        var movement = balance.Receive(Qty(6), reference, Clerk, Now);
 
         Assert.Equal(10, balance.OnHand);
         Assert.Equal(MovementType.Receipt, movement.Type);
@@ -117,7 +117,7 @@ public class InventoryBalanceTests
     {
         var balance = Balance(onHand: 10, reserved: 6);
 
-        var movement = balance.Ship(Qty(6), AnyOrder(), Now);
+        var movement = balance.Ship(Qty(6), AnyOrder(), Clerk, Now);
 
         Assert.Equal(4, balance.OnHand);
         Assert.Equal(0, balance.Reserved);
@@ -131,7 +131,7 @@ public class InventoryBalanceTests
     {
         var balance = Balance(onHand: 10, reserved: 2);
 
-        Assert.Throws<InvalidOperationException>(() => balance.Ship(Qty(5), AnyOrder(), Now));
+        Assert.Throws<InvalidOperationException>(() => balance.Ship(Qty(5), AnyOrder(), Clerk, Now));
         Assert.Equal(10, balance.OnHand);
         Assert.Equal(2, balance.Reserved);
     }
@@ -141,7 +141,7 @@ public class InventoryBalanceTests
     {
         var balance = Balance(onHand: 10, reserved: 6);
 
-        var result = balance.TransferOut(Qty(4), AnyTransfer(), Now);
+        var result = balance.TransferOut(Qty(4), AnyTransfer(), Clerk, Now);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(6, balance.OnHand);
@@ -156,7 +156,7 @@ public class InventoryBalanceTests
         // 10 on hand, but 6 are promised to an order: only 4 may leave (D4).
         var balance = Balance(onHand: 10, reserved: 6);
 
-        var result = balance.TransferOut(Qty(5), AnyTransfer(), Now);
+        var result = balance.TransferOut(Qty(5), AnyTransfer(), Clerk, Now);
 
         Assert.True(result.IsFailure);
         Assert.Equal(InventoryErrors.InsufficientStockCode, result.Error.Code);
@@ -168,7 +168,7 @@ public class InventoryBalanceTests
     {
         var balance = Balance(onHand: 0);
 
-        var movement = balance.TransferIn(Qty(3), AnyTransfer(), Now);
+        var movement = balance.TransferIn(Qty(3), AnyTransfer(), Clerk, Now);
 
         Assert.Equal(3, balance.OnHand);
         Assert.Equal(MovementType.TransferIn, movement.Type);
@@ -182,14 +182,14 @@ public class InventoryBalanceTests
         var balance = InventoryBalance.Open(WarehouseId.New(), ProductId.New());
         var movements = new List<InventoryMovement>
         {
-            balance.Receive(Qty(20), AnyReceipt(), Now),
+            balance.Receive(Qty(20), AnyReceipt(), Clerk, Now),
         };
 
         balance.Reserve(Qty(8));
-        movements.Add(balance.Ship(Qty(5), AnyOrder(), Now));
+        movements.Add(balance.Ship(Qty(5), AnyOrder(), Clerk, Now));
         balance.Release(Qty(3));
-        movements.Add(balance.TransferOut(Qty(7), AnyTransfer(), Now).Value);
-        movements.Add(balance.TransferIn(Qty(2), AnyTransfer(), Now));
+        movements.Add(balance.TransferOut(Qty(7), AnyTransfer(), Clerk, Now).Value);
+        movements.Add(balance.TransferIn(Qty(2), AnyTransfer(), Clerk, Now));
 
         Assert.Equal(balance.OnHand, movements.Sum(movement => movement.QuantityChange));
         Assert.Equal(10, balance.OnHand);

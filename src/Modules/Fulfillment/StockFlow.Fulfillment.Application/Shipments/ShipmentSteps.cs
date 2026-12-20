@@ -2,6 +2,7 @@ using StockFlow.BuildingBlocks.Application.Persistence;
 using StockFlow.Fulfillment.Application.Abstractions;
 using StockFlow.Fulfillment.Domain.Shipments;
 using StockFlow.Orders.Contracts;
+using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Fulfillment.Application.Shipments;
@@ -73,7 +74,8 @@ public sealed class MarkDeliveredHandler(
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
-    public async Task<Result> HandleAsync(Guid shipmentId, CancellationToken cancellationToken)
+    /// <param name="userId">The signed-in employee, from the token: recorded in the order's history.</param>
+    public async Task<Result> HandleAsync(Guid shipmentId, Guid userId, CancellationToken cancellationToken)
     {
         if (shipmentId == Guid.Empty)
         {
@@ -92,7 +94,7 @@ public sealed class MarkDeliveredHandler(
             return delivered.Error;
         }
 
-        var marked = await orders.MarkDeliveredAsync(shipment.OrderId, cancellationToken);
+        var marked = await orders.MarkDeliveredAsync(shipment.OrderId, new UserId(userId), cancellationToken);
         if (marked.IsFailure)
         {
             return marked.Error;

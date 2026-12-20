@@ -12,7 +12,9 @@ namespace StockFlow.Payments.Application.Pay;
 /// <param name="CustomerId">From the signed-in user's token (A4); never from the request body.</param>
 /// <param name="IdempotencyKey">Same key for a resent request, a new one for a new try (D5).</param>
 /// <param name="PaymentToken">Stands for the customer's card; see <see cref="ChargeRequest"/>.</param>
-public sealed record PayOrderCommand(Guid OrderId, Guid CustomerId, string IdempotencyKey, string PaymentToken);
+/// <param name="CustomerId">The customer account, from the token: whose orders may be paid.</param>
+/// <param name="UserId">The signed-in user, from the token: recorded in the order's history as who paid.</param>
+public sealed record PayOrderCommand(Guid OrderId, Guid CustomerId, Guid UserId, string IdempotencyKey, string PaymentToken);
 
 /// <summary>What happened to one attempt. A declined card is a normal answer here, not an error (P4).</summary>
 public sealed record PaymentAttemptResult(
@@ -37,6 +39,7 @@ public sealed class PayOrderValidator : AbstractValidator<PayOrderCommand>
     {
         RuleFor(command => command.OrderId).NotEmpty();
         RuleFor(command => command.CustomerId).NotEmpty();
+        RuleFor(command => command.UserId).NotEmpty();
         RuleFor(command => command.IdempotencyKey)
             .Must(IdempotencyKey.IsValid)
             .WithMessage($"An idempotency key of 1-{IdempotencyKey.MaxLength} characters is required.");
@@ -138,7 +141,7 @@ public sealed class PayOrderHandler(
         {
             recorded = payment.RecordSucceededAttempt(key, now);
 
-            var confirmed = await orders.ConfirmPaymentAsync(orderId, cancellationToken);
+            var confirmed = await orders.ConfirmPaymentAsync(orderId, new UserId(command.UserId), cancellationToken);
             if (confirmed.IsFailure)
             {
                 // Nothing is committed. Only possible if the deadline passed during the last few

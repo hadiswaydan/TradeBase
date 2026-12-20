@@ -52,7 +52,7 @@ public sealed class PaymentsController(UseCaseRunner runner) : ApiController(run
         CancellationToken cancellationToken)
     {
         // A missing header becomes "", which the validator rejects with the usual 400 body.
-        var command = new PayOrderCommand(orderId, CurrentCustomerId(), idempotencyKey ?? string.Empty, request.PaymentToken);
+        var command = new PayOrderCommand(orderId, CurrentCustomerId(), CurrentUserId(), idempotencyKey ?? string.Empty, request.PaymentToken);
         var result = await Runner.RunAsync<PayOrderHandler, Result<PaymentAttemptResult>>(
             handler => handler.HandleAsync(command, cancellationToken));
         if (result.IsFailure)

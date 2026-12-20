@@ -173,9 +173,10 @@ public sealed class ConsumeReservationHandler(
     IMovementRepository movements,
     TimeProvider clock)
 {
-    public async Task<Result> HandleAsync(OrderId orderId, CancellationToken cancellationToken)
+    public async Task<Result> HandleAsync(OrderId orderId, UserId shippedBy, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(orderId);
+        ArgumentNullException.ThrowIfNull(shippedBy);
 
         var reservation = await reservations.GetByOrderIdAsync(orderId, cancellationToken);
         if (reservation is null)
@@ -198,7 +199,7 @@ public sealed class ConsumeReservationHandler(
         var reference = MovementReference.ForOrder(orderId);
         foreach (var item in reservation.Items)
         {
-            movements.Add(stock.Require(item.ProductId).Ship(item.Quantity, reference, now));
+            movements.Add(stock.Require(item.ProductId).Ship(item.Quantity, reference, shippedBy, now));
         }
 
         return Result.Success();

@@ -114,6 +114,7 @@ internal sealed class InventoryReadStore(InventoryDbContext db) : IInventoryRead
                 movement.QuantityChange,
                 movement.Reference.Type.ToString(),
                 movement.Reference.Id,
+                movement.PerformedBy.Value,
                 movement.OccurredAt))
             .ToList();
     }

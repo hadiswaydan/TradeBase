@@ -107,7 +107,7 @@ public class StockTransferTests
         var destination = WarehouseId.New();
         var items = new[] { new TransferItem(ProductId.New(), Qty(4)) };
 
-        var transfer = StockTransfer.Create(source, destination, items, Now);
+        var transfer = StockTransfer.Create(source, destination, items, Clerk, Now);
 
         Assert.Equal(source, transfer.SourceWarehouseId);
         Assert.Equal(destination, transfer.DestinationWarehouseId);
@@ -121,14 +121,14 @@ public class StockTransferTests
         var warehouse = WarehouseId.New();
 
         Assert.Throws<ArgumentException>(() =>
-            StockTransfer.Create(warehouse, warehouse, [new TransferItem(ProductId.New(), Qty(1))], Now));
+            StockTransfer.Create(warehouse, warehouse, [new TransferItem(ProductId.New(), Qty(1))], Clerk, Now));
     }
 
     [Fact]
     public void Create_WithoutItems_Throws()
     {
         Assert.Throws<ArgumentException>(() =>
-            StockTransfer.Create(WarehouseId.New(), WarehouseId.New(), [], Now));
+            StockTransfer.Create(WarehouseId.New(), WarehouseId.New(), [], Clerk, Now));
     }
 
     [Fact]
@@ -142,6 +142,6 @@ public class StockTransferTests
         };
 
         Assert.Throws<ArgumentException>(() =>
-            StockTransfer.Create(WarehouseId.New(), WarehouseId.New(), items, Now));
+            StockTransfer.Create(WarehouseId.New(), WarehouseId.New(), items, Clerk, Now));
     }
 }

@@ -1,5 +1,5 @@
-using StockFlow.Identity.Domain.Users;
 using StockFlow.SharedKernel.Domain;
+using StockFlow.SharedKernel.Ids;
 
 namespace StockFlow.Identity.Domain.Employees;
 

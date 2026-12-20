@@ -1,7 +1,7 @@
 namespace StockFlow.Orders.Domain.Orders;
 
 /// <summary>
-/// Identifies one line of an order. Fulfillment's shipment items will point to it (spec 3.5),
+/// Identifies one line of an order. Fulfillment's shipment items point to it (spec 3.5),
 /// which is why order items have an ID while quote lines don't.
 /// </summary>
 public sealed record OrderItemId

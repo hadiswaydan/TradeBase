@@ -80,7 +80,9 @@ internal sealed class StockTransferConfiguration : IEntityTypeConfiguration<Stoc
             .HasForeignKey(transfer => transfer.DestinationWarehouseId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Get-only, so it must be named to be mapped (see InventoryMovementConfiguration).
+        // Get-only, so they must be named to be mapped (see InventoryMovementConfiguration).
+        // CreatedBy is Identity's user ID, with no foreign key (D8).
+        builder.Property(transfer => transfer.CreatedBy);
         builder.Property(transfer => transfer.CreatedAt);
 
         builder.OwnsMany(transfer => transfer.Items, items =>

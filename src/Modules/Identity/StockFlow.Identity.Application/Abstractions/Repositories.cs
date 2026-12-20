@@ -1,6 +1,5 @@
 using StockFlow.Identity.Domain.Customers;
 using StockFlow.Identity.Domain.Employees;
-using StockFlow.Identity.Domain.Users;
 using StockFlow.SharedKernel.Ids;
 
 namespace StockFlow.Identity.Application.Abstractions;

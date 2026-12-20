@@ -158,8 +158,8 @@ enforce this rule on its own, since `Product` can't see other products.
 ## D7. Cross-module ID types live in SharedKernel
 
 **Decision.** Strongly typed IDs that more than one module uses (`ProductId`, `OrderId`,
-`WarehouseId`, `CustomerId`) are defined in `StockFlow.SharedKernel`. IDs used by only one module
-(`ReservationId`, `TransferId`, `MovementId`…) stay in that module's Domain.
+`WarehouseId`, `CustomerId`, `UserId`) are defined in `StockFlow.SharedKernel`. IDs used by only
+one module (`ReservationId`, `TransferId`, `MovementId`…) stay in that module's Domain.
 
 **Why.** A Domain project may reference only SharedKernel. Inventory's domain must hold a
 `ProductId`, but can't reference Catalog. Putting the ID type in SharedKernel keeps type safety

@@ -102,9 +102,11 @@ public sealed class Order : AggregateRoot<OrderId>
         WarehouseId warehouseId,
         QuoteId quoteId,
         IReadOnlyList<OrderLine> lines,
+        UserId placedBy,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(customerId);
+        ArgumentNullException.ThrowIfNull(placedBy);
         ArgumentNullException.ThrowIfNull(warehouseId);
         ArgumentNullException.ThrowIfNull(quoteId);
         ArgumentNullException.ThrowIfNull(lines);
@@ -130,7 +132,7 @@ public sealed class Order : AggregateRoot<OrderId>
             .ToList();
         var total = new Money(items.Sum(item => item.LineTotal.Amount), currency);
 
-        return new Order(OrderId.New(), customerId, warehouseId, quoteId, items, total, now, OrderActors.Customer(customerId));
+        return new Order(OrderId.New(), customerId, warehouseId, quoteId, items, total, now, OrderActors.User(placedBy));
     }
 
     /// <summary>
@@ -138,7 +140,7 @@ public sealed class Order : AggregateRoot<OrderId>
     /// expired the order yet (D3). Confirming an order that is already confirmed or further
     /// along changes nothing and succeeds, so a repeated message is harmless.
     /// </summary>
-    public Result Confirm(DateTimeOffset now, string changedBy)
+    public Result Confirm(DateTimeOffset now, UserId paidBy)
     {
         if (Status is OrderStatus.Confirmed or OrderStatus.Processing or OrderStatus.Shipped or OrderStatus.Delivered)
         {
@@ -155,7 +157,7 @@ public sealed class Order : AggregateRoot<OrderId>
             return OrdersErrors.PaymentDeadlinePassed;
         }
 
-        MoveTo(OrderStatus.Confirmed, now, changedBy);
+        MoveTo(OrderStatus.Confirmed, now, OrderActors.User(paidBy));
         return Result.Success();
     }
 
@@ -164,7 +166,7 @@ public sealed class Order : AggregateRoot<OrderId>
     /// reports <see cref="CancelOutcome.AlreadyCancelled"/>, so the stock isn't released twice.
     /// Overrides the spec's example: a refused cancel is a result, not an exception (F1).
     /// </summary>
-    public Result<CancelOutcome> Cancel(DateTimeOffset now, string changedBy)
+    public Result<CancelOutcome> Cancel(DateTimeOffset now, UserId cancelledBy)
     {
         switch (Status)
         {
@@ -173,7 +175,7 @@ public sealed class Order : AggregateRoot<OrderId>
             case OrderStatus.Expired:
                 return OrdersErrors.OrderAlreadyExpired;
             case OrderStatus.PendingPayment:
-                MoveTo(OrderStatus.Cancelled, now, changedBy);
+                MoveTo(OrderStatus.Cancelled, now, OrderActors.User(cancelledBy));
                 return CancelOutcome.Cancelled;
             default:
                 return OrdersErrors.OrderAlreadyPaid;
@@ -201,19 +203,19 @@ public sealed class Order : AggregateRoot<OrderId>
     }
 
     /// <summary>Fulfillment created the shipment (D2). Idempotent.</summary>
-    public Result StartProcessing(DateTimeOffset now, string changedBy) =>
+    public Result StartProcessing(DateTimeOffset now, UserId changedBy) =>
         Advance(OrderStatus.Confirmed, OrderStatus.Processing, now, changedBy);
 
     /// <summary>The shipment left the warehouse (D2). Idempotent.</summary>
-    public Result MarkAsShipped(DateTimeOffset now, string changedBy) =>
+    public Result MarkAsShipped(DateTimeOffset now, UserId changedBy) =>
         Advance(OrderStatus.Processing, OrderStatus.Shipped, now, changedBy);
 
     /// <summary>The shipment arrived (D2, spec 1.6.6). Idempotent.</summary>
-    public Result MarkAsDelivered(DateTimeOffset now, string changedBy) =>
+    public Result MarkAsDelivered(DateTimeOffset now, UserId changedBy) =>
         Advance(OrderStatus.Shipped, OrderStatus.Delivered, now, changedBy);
 
     /// <summary>The fulfillment steps share one shape: exactly one allowed previous status.</summary>
-    private Result Advance(OrderStatus from, OrderStatus to, DateTimeOffset now, string changedBy)
+    private Result Advance(OrderStatus from, OrderStatus to, DateTimeOffset now, UserId changedBy)
     {
         if (Status == to)
         {
@@ -225,7 +227,7 @@ public sealed class Order : AggregateRoot<OrderId>
             return OrdersErrors.InvalidTransition(Status, to);
         }
 
-        MoveTo(to, now, changedBy);
+        MoveTo(to, now, OrderActors.User(changedBy));
         return Result.Success();
     }
 

@@ -95,7 +95,7 @@ public sealed class OrdersDatabaseFixture : IAsyncLifetime
 
     public Task ReceiveAsync(WarehouseId warehouse, ProductId product, int quantity) =>
         InScopeAsync(services => services.GetRequiredService<ReceiveStockHandler>()
-            .HandleAsync(new ReceiveStockCommand(warehouse.Value, [new(product.Value, quantity)]), CancellationToken.None));
+            .HandleAsync(new ReceiveStockCommand(warehouse.Value, [new(product.Value, quantity)], Guid.CreateVersion7()), CancellationToken.None));
 }
 
 /// <summary>The system clock, shifted by <see cref="Offset"/>. Tests reset it when done.</summary>

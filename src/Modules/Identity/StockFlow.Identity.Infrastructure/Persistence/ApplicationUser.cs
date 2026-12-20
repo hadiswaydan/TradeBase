@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Identity;
-using StockFlow.Identity.Domain.Users;
 using StockFlow.SharedKernel.Ids;
 
 namespace StockFlow.Identity.Infrastructure.Persistence;

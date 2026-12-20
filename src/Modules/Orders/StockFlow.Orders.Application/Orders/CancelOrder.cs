@@ -1,14 +1,15 @@
 using StockFlow.BuildingBlocks.Application.Persistence;
 using StockFlow.Inventory.Contracts;
 using StockFlow.Orders.Application.Abstractions;
-using StockFlow.Orders.Domain.Common;
 using StockFlow.Orders.Domain.Orders;
 using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Orders.Application.Orders;
 
-public sealed record CancelOrderCommand(Guid OrderId, Guid CustomerId);
+/// <param name="CustomerId">The customer account, from the token: whose orders may be cancelled.</param>
+/// <param name="UserId">The signed-in user, from the token: recorded in the order's history.</param>
+public sealed record CancelOrderCommand(Guid OrderId, Guid CustomerId, Guid UserId);
 
 /// <summary>
 /// The customer cancels an unpaid order (spec 1.5). One transaction: the order becomes
@@ -36,7 +37,7 @@ public sealed class CancelOrderHandler(
             return OrdersApplicationErrors.OrderNotFound(command.OrderId);
         }
 
-        var outcome = order.Cancel(clock.GetUtcNow(), OrderActors.Customer(order.CustomerId));
+        var outcome = order.Cancel(clock.GetUtcNow(), new UserId(command.UserId));
         if (outcome.IsFailure)
         {
             return outcome.Error;

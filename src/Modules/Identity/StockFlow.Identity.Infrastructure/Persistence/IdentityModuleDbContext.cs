@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using StockFlow.BuildingBlocks.Infrastructure.Persistence;
 using StockFlow.Identity.Domain.Customers;
 using StockFlow.Identity.Domain.Employees;
-using StockFlow.Identity.Domain.Users;
+using StockFlow.SharedKernel.Ids;
 
 namespace StockFlow.Identity.Infrastructure.Persistence;
 
@@ -43,7 +43,6 @@ public sealed class IdentityModuleDbContext : IdentityDbContext<ApplicationUser,
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.AddSharedIdConversions();
-        configurationBuilder.Properties<UserId>().HaveConversion<UserIdConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

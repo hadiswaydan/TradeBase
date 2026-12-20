@@ -16,6 +16,12 @@ internal static class TestData
 
     public static readonly CustomerId Customer = CustomerId.New();
 
+    /// <summary>The customer's user who places, cancels and pays.</summary>
+    public static readonly UserId User = UserId.New();
+
+    /// <summary>The employee who moves the order through fulfillment.</summary>
+    public static readonly UserId Clerk = UserId.New();
+
     public static RequestedProduct Wanted(ProductId productId, int quantity, decimal price, bool orderable = true) =>
         new(productId, "SKU-" + productId.Value.ToString()[..4].ToUpperInvariant(), "Product " + productId, Eur(price), orderable, quantity);
 

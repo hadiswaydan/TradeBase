@@ -9,7 +9,9 @@ using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Orders.Application.Checkout;
 
-public sealed record AcceptQuoteCommand(Guid QuoteId, Guid CustomerId);
+/// <param name="CustomerId">The customer account, from the token: whose quotes may be accepted.</param>
+/// <param name="UserId">The signed-in user, from the token: recorded as who placed the order.</param>
+public sealed record AcceptQuoteCommand(Guid QuoteId, Guid CustomerId, Guid UserId);
 
 /// <summary>
 /// The two normal answers to "I accept": an order was placed, or things changed and here is a
@@ -110,7 +112,7 @@ public sealed class AcceptQuoteHandler(
         var orderLines = quote.OfferedLines
             .Select(line => new OrderLine(line.ProductId, line.Sku, line.ProductName, line.UnitPrice, line.Offered))
             .ToList();
-        var order = Order.Place(quote.CustomerId, quote.WarehouseId, quote.Id, orderLines, now);
+        var order = Order.Place(quote.CustomerId, quote.WarehouseId, quote.Id, orderLines, new UserId(command.UserId), now);
 
         // The reservation expires with the order's payment deadline; Orders' deadline is the
         // one that counts (D3).

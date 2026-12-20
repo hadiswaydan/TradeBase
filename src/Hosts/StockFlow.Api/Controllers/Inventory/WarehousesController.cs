@@ -129,7 +129,7 @@ public sealed class WarehousesController(UseCaseRunner runner) : ApiController(r
     [ProducesResponseType<IdResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ReceiveStock(Guid warehouseId, ReceiveStockRequest request, CancellationToken cancellationToken)
     {
-        var command = new ReceiveStockCommand(warehouseId, request.Lines);
+        var command = new ReceiveStockCommand(warehouseId, request.Lines, CurrentUserId());
         var result = await Runner.RunAsync<ReceiveStockHandler, Result<Guid>>(
             handler => handler.HandleAsync(command, cancellationToken));
         if (result.IsFailure)

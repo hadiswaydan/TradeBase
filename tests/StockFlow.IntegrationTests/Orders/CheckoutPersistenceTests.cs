@@ -23,6 +23,9 @@ public class CheckoutPersistenceTests(OrdersDatabaseFixture database) : IClassFi
 {
     private readonly Guid _customer = Guid.CreateVersion7();
 
+    // The customer's user who places, cancels and pays, for the order's history.
+    private readonly Guid _user = Guid.CreateVersion7();
+
     [Fact]
     public async Task AcceptingAQuote_SavesTheOrder_AndReservesItsStock_InOneCommit()
     {
@@ -115,7 +118,7 @@ public class CheckoutPersistenceTests(OrdersDatabaseFixture database) : IClassFi
         var (warehouse, keyboard, orderId) = await PlaceOrderAsync(quantity: 4);
 
         var cancelled = await database.InScopeAsync(services => services.GetRequiredService<CancelOrderHandler>()
-            .HandleAsync(new CancelOrderCommand(orderId, _customer), CancellationToken.None));
+            .HandleAsync(new CancelOrderCommand(orderId, _customer, _user), CancellationToken.None));
 
         Assert.True(cancelled.IsSuccess);
         Assert.Equal(0, (await StockAsync(warehouse, keyboard)).Reserved);
@@ -160,10 +163,10 @@ public class CheckoutPersistenceTests(OrdersDatabaseFixture database) : IClassFi
 
         await using var paymentScope = database.Services.CreateAsyncScope();
         var orders = paymentScope.ServiceProvider.GetRequiredService<IOrderService>();
-        Assert.True((await orders.ConfirmPaymentAsync(new OrderId(orderId), CancellationToken.None)).IsSuccess);
+        Assert.True((await orders.ConfirmPaymentAsync(new OrderId(orderId), new UserId(_user), CancellationToken.None)).IsSuccess);
 
         var cancelled = await database.InScopeAsync(services => services.GetRequiredService<CancelOrderHandler>()
-            .HandleAsync(new CancelOrderCommand(orderId, _customer), CancellationToken.None));
+            .HandleAsync(new CancelOrderCommand(orderId, _customer, _user), CancellationToken.None));
         Assert.True(cancelled.IsSuccess);
 
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
@@ -204,11 +207,11 @@ public class CheckoutPersistenceTests(OrdersDatabaseFixture database) : IClassFi
 
     private Task<Result<AcceptQuoteResponse>> AcceptAsync(Guid customer, Guid quoteId) =>
         database.InScopeAsync(services => services.GetRequiredService<AcceptQuoteHandler>()
-            .HandleAsync(new AcceptQuoteCommand(quoteId, customer), CancellationToken.None));
+            .HandleAsync(new AcceptQuoteCommand(quoteId, customer, _user), CancellationToken.None));
 
     private Task<Result<AcceptQuoteResponse>> AcceptThroughRunnerAsync(Guid customer, Guid quoteId) =>
         database.Runner.RunAsync<AcceptQuoteHandler, Result<AcceptQuoteResponse>>(
-            handler => handler.HandleAsync(new AcceptQuoteCommand(quoteId, customer), CancellationToken.None));
+            handler => handler.HandleAsync(new AcceptQuoteCommand(quoteId, customer, _user), CancellationToken.None));
 
     private async Task<QuoteDetails> GetQuoteAsync(Guid customer, Guid quoteId) =>
         (await database.InScopeAsync(services => services.GetRequiredService<GetQuoteHandler>()

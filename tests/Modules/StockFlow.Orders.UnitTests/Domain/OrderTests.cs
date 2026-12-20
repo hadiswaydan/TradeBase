@@ -19,7 +19,7 @@ public class OrderTests
         var entry = Assert.Single(order.History);
         Assert.Null(entry.From);
         Assert.Equal(OrderStatus.PendingPayment, entry.To);
-        Assert.Equal(OrderActors.Customer(Customer), entry.ChangedBy);
+        Assert.Equal(OrderActors.User(User), entry.ChangedBy);
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public class OrderTests
     {
         var order = NewOrder();
 
-        Assert.True(order.Confirm(order.PaymentDeadline, OrderActors.Payments).IsSuccess);
+        Assert.True(order.Confirm(order.PaymentDeadline, User).IsSuccess);
         Assert.Equal(OrderStatus.Confirmed, order.Status);
         Assert.Equal((OrderStatus?)OrderStatus.PendingPayment, order.History[^1].From);
     }
@@ -38,7 +38,7 @@ public class OrderTests
         // D3: a late payment can't win, whether or not the Worker has run.
         var order = NewOrder();
 
-        var result = order.Confirm(order.PaymentDeadline.AddSeconds(1), OrderActors.Payments);
+        var result = order.Confirm(order.PaymentDeadline.AddSeconds(1), User);
 
         Assert.Equal(OrdersErrors.PaymentDeadlinePassed, result.Error);
         Assert.Equal(OrderStatus.PendingPayment, order.Status);
@@ -48,9 +48,9 @@ public class OrderTests
     public void Confirm_Twice_ChangesNothingTheSecondTime()
     {
         var order = NewOrder();
-        order.Confirm(Now, OrderActors.Payments);
+        order.Confirm(Now, User);
 
-        Assert.True(order.Confirm(Now, OrderActors.Payments).IsSuccess);
+        Assert.True(order.Confirm(Now, User).IsSuccess);
         Assert.Equal(2, order.History.Count);
     }
 
@@ -59,8 +59,8 @@ public class OrderTests
     {
         var order = NewOrder();
 
-        Assert.Equal(CancelOutcome.Cancelled, order.Cancel(Now, OrderActors.Customer(Customer)).Value);
-        Assert.Equal(CancelOutcome.AlreadyCancelled, order.Cancel(Now, OrderActors.Customer(Customer)).Value);
+        Assert.Equal(CancelOutcome.Cancelled, order.Cancel(Now, User).Value);
+        Assert.Equal(CancelOutcome.AlreadyCancelled, order.Cancel(Now, User).Value);
         Assert.Equal(OrderStatus.Cancelled, order.Status);
         Assert.Equal(2, order.History.Count);
     }
@@ -69,9 +69,9 @@ public class OrderTests
     public void Cancel_AfterPayment_IsRefused()
     {
         var order = NewOrder();
-        order.Confirm(Now, OrderActors.Payments);
+        order.Confirm(Now, User);
 
-        Assert.Equal(OrdersErrors.OrderAlreadyPaid, order.Cancel(Now, OrderActors.Customer(Customer)).Error);
+        Assert.Equal(OrdersErrors.OrderAlreadyPaid, order.Cancel(Now, User).Error);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class OrderTests
         var order = NewOrder();
         order.Expire(order.PaymentDeadline.AddSeconds(1));
 
-        Assert.Equal(OrdersErrors.OrderAlreadyExpired, order.Cancel(Now, OrderActors.Customer(Customer)).Error);
+        Assert.Equal(OrdersErrors.OrderAlreadyExpired, order.Cancel(Now, User).Error);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class OrderTests
         Assert.Equal(OrderActors.System, order.History[^1].ChangedBy);
 
         var paid = NewOrder();
-        paid.Confirm(Now, OrderActors.Payments);
+        paid.Confirm(Now, User);
         Assert.Equal(OrdersErrors.OrderNotPendingPayment, paid.Expire(paid.PaymentDeadline.AddHours(1)).Error);
     }
 
@@ -103,15 +103,16 @@ public class OrderTests
     {
         var order = NewOrder();
 
-        Assert.Equal("Orders.InvalidStatusTransition", order.StartProcessing(Now, OrderActors.Fulfillment).Error.Code);
+        Assert.Equal("Orders.InvalidStatusTransition", order.StartProcessing(Now, Clerk).Error.Code);
 
-        order.Confirm(Now, OrderActors.Payments);
-        Assert.Equal("Orders.InvalidStatusTransition", order.MarkAsShipped(Now, OrderActors.Fulfillment).Error.Code);
+        order.Confirm(Now, User);
+        Assert.Equal("Orders.InvalidStatusTransition", order.MarkAsShipped(Now, Clerk).Error.Code);
 
-        Assert.True(order.StartProcessing(Now, OrderActors.Fulfillment).IsSuccess);
-        Assert.True(order.MarkAsShipped(Now, OrderActors.Fulfillment).IsSuccess);
-        Assert.True(order.MarkAsDelivered(Now, OrderActors.Fulfillment).IsSuccess);
-        Assert.True(order.MarkAsDelivered(Now, OrderActors.Fulfillment).IsSuccess);
+        Assert.True(order.StartProcessing(Now, Clerk).IsSuccess);
+        Assert.True(order.MarkAsShipped(Now, Clerk).IsSuccess);
+        Assert.True(order.MarkAsDelivered(Now, Clerk).IsSuccess);
+        Assert.True(order.MarkAsDelivered(Now, Clerk).IsSuccess);
+        Assert.Equal(OrderActors.User(Clerk), order.History[^1].ChangedBy);
 
         Assert.Equal(
             [OrderStatus.PendingPayment, OrderStatus.Confirmed, OrderStatus.Processing, OrderStatus.Shipped, OrderStatus.Delivered],
@@ -123,17 +124,18 @@ public class OrderTests
     {
         var product = ProductId.New();
 
-        Assert.Throws<ArgumentException>(() => Order.Place(Customer, WarehouseId.New(), QuoteId.New(), [], Now));
+        Assert.Throws<ArgumentException>(() => Order.Place(Customer, WarehouseId.New(), QuoteId.New(), [], User, Now));
         Assert.Throws<ArgumentException>(() => Order.Place(
             Customer,
             WarehouseId.New(),
             QuoteId.New(),
             [Line(product, 1, 10m), Line(product, 2, 10m)],
+            User,
             Now));
     }
 
     private static Order NewOrder() =>
-        Order.Place(Customer, WarehouseId.New(), QuoteId.New(), [Line(ProductId.New(), 6, 50m), Line(ProductId.New(), 2, 20m)], Now);
+        Order.Place(Customer, WarehouseId.New(), QuoteId.New(), [Line(ProductId.New(), 6, 50m), Line(ProductId.New(), 2, 20m)], User, Now);
 
     private static OrderLine Line(ProductId productId, int quantity, decimal price) =>
         new(productId, "SKU-1", "Product", Eur(price), quantity);

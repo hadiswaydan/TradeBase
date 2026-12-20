@@ -3,7 +3,6 @@ using StockFlow.Identity.Application;
 using StockFlow.Identity.Application.Abstractions;
 using StockFlow.Identity.Domain.Customers;
 using StockFlow.Identity.Domain.Employees;
-using StockFlow.Identity.Domain.Users;
 using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
 

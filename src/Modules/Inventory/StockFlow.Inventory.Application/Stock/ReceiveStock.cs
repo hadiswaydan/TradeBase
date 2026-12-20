@@ -11,7 +11,8 @@ using StockFlow.SharedKernel.Results;
 namespace StockFlow.Inventory.Application.Stock;
 
 /// <summary>Goods arriving from a supplier: one delivery, one or more products.</summary>
-public sealed record ReceiveStockCommand(Guid WarehouseId, IReadOnlyList<StockLineInput> Lines);
+/// <param name="UserId">The signed-in employee, from the token: recorded on each movement.</param>
+public sealed record ReceiveStockCommand(Guid WarehouseId, IReadOnlyList<StockLineInput> Lines, Guid UserId);
 
 public sealed class ReceiveStockValidator : AbstractValidator<ReceiveStockCommand>
 {
@@ -19,6 +20,7 @@ public sealed class ReceiveStockValidator : AbstractValidator<ReceiveStockComman
     {
         RuleFor(command => command.WarehouseId).NotEmpty();
         RuleFor(command => command.Lines).NotEmpty().SetValidator(new StockLinesValidator());
+        RuleFor(command => command.UserId).NotEmpty();
     }
 }
 
@@ -69,11 +71,12 @@ public sealed class ReceiveStockHandler(
         // 4. Domain: each balance grows and hands back its movement.
         var receiptId = Guid.CreateVersion7();
         var reference = MovementReference.ForReceipt(receiptId);
+        var receivedBy = new UserId(command.UserId);
         var now = clock.GetUtcNow();
         foreach (var line in command.Lines)
         {
             var balance = stock[new ProductId(line.ProductId)];
-            movements.Add(balance.Receive(new Quantity(line.Quantity), reference, now));
+            movements.Add(balance.Receive(new Quantity(line.Quantity), reference, receivedBy, now));
         }
 
         // 5. Commit. A row-version clash or a duplicate new balance makes the runner retry.

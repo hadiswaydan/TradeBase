@@ -31,12 +31,14 @@ public sealed class StockTransfer : AggregateRoot<TransferId>
         WarehouseId sourceWarehouseId,
         WarehouseId destinationWarehouseId,
         List<TransferItem> items,
+        UserId createdBy,
         DateTimeOffset createdAt)
         : base(id)
     {
         SourceWarehouseId = sourceWarehouseId;
         DestinationWarehouseId = destinationWarehouseId;
         _items = items;
+        CreatedBy = createdBy;
         CreatedAt = createdAt;
     }
 
@@ -55,6 +57,9 @@ public sealed class StockTransfer : AggregateRoot<TransferId>
 
     public IReadOnlyList<TransferItem> Items => _items.AsReadOnly();
 
+    /// <summary>The employee who moved the stock. Its movements record the same person.</summary>
+    public UserId CreatedBy { get; }
+
     public DateTimeOffset CreatedAt { get; }
 
     /// <summary>
@@ -65,11 +70,13 @@ public sealed class StockTransfer : AggregateRoot<TransferId>
         WarehouseId sourceWarehouseId,
         WarehouseId destinationWarehouseId,
         IEnumerable<TransferItem> items,
+        UserId createdBy,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(sourceWarehouseId);
         ArgumentNullException.ThrowIfNull(destinationWarehouseId);
         ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(createdBy);
 
         if (sourceWarehouseId == destinationWarehouseId)
         {
@@ -87,6 +94,6 @@ public sealed class StockTransfer : AggregateRoot<TransferId>
             throw new ArgumentException("Each product can appear only once in a transfer.", nameof(items));
         }
 
-        return new StockTransfer(TransferId.New(), sourceWarehouseId, destinationWarehouseId, itemList, now);
+        return new StockTransfer(TransferId.New(), sourceWarehouseId, destinationWarehouseId, itemList, createdBy, now);
     }
 }

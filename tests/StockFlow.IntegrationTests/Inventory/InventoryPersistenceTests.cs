@@ -22,6 +22,9 @@ namespace StockFlow.IntegrationTests.Inventory;
 /// </summary>
 public class InventoryPersistenceTests(InventoryDatabaseFixture database) : IClassFixture<InventoryDatabaseFixture>
 {
+    /// <summary>The employee who moves stock in these tests.</summary>
+    private static readonly Guid Clerk = Guid.CreateVersion7();
+
     private static int _nextWarehouse;
 
     [Fact]
@@ -49,7 +52,7 @@ public class InventoryPersistenceTests(InventoryDatabaseFixture database) : ICla
         var warehouse = await RegisterWarehouseAsync();
 
         var result = await database.InScopeAsync(services => services.GetRequiredService<ReceiveStockHandler>()
-            .HandleAsync(new ReceiveStockCommand(warehouse.Value, [new(Guid.CreateVersion7(), 1)]), CancellationToken.None));
+            .HandleAsync(new ReceiveStockCommand(warehouse.Value, [new(Guid.CreateVersion7(), 1)], Clerk), CancellationToken.None));
 
         Assert.Equal("Inventory.ProductNotFound", result.Error.Code);
     }
@@ -95,7 +98,7 @@ public class InventoryPersistenceTests(InventoryDatabaseFixture database) : ICla
         // Release twice: the second call must not give the stock back again.
         await InventoryCallAsync(inventory => inventory.ReleaseReservationAsync(cancelled, StockReleaseReason.Cancelled, CancellationToken.None));
         await InventoryCallAsync(inventory => inventory.ReleaseReservationAsync(cancelled, StockReleaseReason.Cancelled, CancellationToken.None));
-        await InventoryCallAsync(inventory => inventory.ConsumeReservationAsync(shipped, CancellationToken.None));
+        await InventoryCallAsync(inventory => inventory.ConsumeReservationAsync(shipped, new UserId(Clerk), CancellationToken.None));
 
         var keyboards = await StockOfAsync(warehouse, keyboard);
         Assert.Equal(6, keyboards.OnHand);
@@ -121,7 +124,7 @@ public class InventoryPersistenceTests(InventoryDatabaseFixture database) : ICla
 
         var transferId = await database.InScopeAsync(services => services.GetRequiredService<TransferStockHandler>()
             .HandleAsync(
-                new TransferStockCommand(source.Value, destination.Value, [new(product.Value, 4)]),
+                new TransferStockCommand(source.Value, destination.Value, [new(product.Value, 4)], Clerk),
                 CancellationToken.None));
 
         Assert.Equal(6, (await StockOfAsync(source, product)).OnHand);
@@ -129,6 +132,7 @@ public class InventoryPersistenceTests(InventoryDatabaseFixture database) : ICla
         var transfer = await database.InScopeAsync(services => services.GetRequiredService<InventoryDbContext>()
             .Transfers.AsNoTracking().SingleAsync(row => row.Id == new TransferId(transferId.Value)));
         Assert.Equal(source, transfer.SourceWarehouseId);
+        Assert.Equal(new UserId(Clerk), transfer.CreatedBy);
         Assert.Equal(4, Assert.Single(transfer.Items).Quantity.Value);
     }
 
@@ -142,9 +146,9 @@ public class InventoryPersistenceTests(InventoryDatabaseFixture database) : ICla
         var order = OrderId.New();
         await ReceiveAsync(source, product, 20);
         await database.InScopeAsync(services => services.GetRequiredService<TransferStockHandler>().HandleAsync(
-            new TransferStockCommand(source.Value, destination.Value, [new(product.Value, 5)]), CancellationToken.None));
+            new TransferStockCommand(source.Value, destination.Value, [new(product.Value, 5)], Clerk), CancellationToken.None));
         await ReserveAsync(order, source, new StockLine(product, 6));
-        await InventoryCallAsync(inventory => inventory.ConsumeReservationAsync(order, CancellationToken.None));
+        await InventoryCallAsync(inventory => inventory.ConsumeReservationAsync(order, new UserId(Clerk), CancellationToken.None));
 
         var mismatches = await database.InScopeAsync(async services =>
         {
@@ -278,7 +282,7 @@ public class InventoryPersistenceTests(InventoryDatabaseFixture database) : ICla
     private async Task ReceiveAsync(WarehouseId warehouse, ProductId product, int quantity)
     {
         var result = await database.InScopeAsync(services => services.GetRequiredService<ReceiveStockHandler>()
-            .HandleAsync(new ReceiveStockCommand(warehouse.Value, [new(product.Value, quantity)]), CancellationToken.None));
+            .HandleAsync(new ReceiveStockCommand(warehouse.Value, [new(product.Value, quantity)], Clerk), CancellationToken.None));
         Assert.True(result.IsSuccess, result.IsFailure ? result.Error.Message : null);
     }
 

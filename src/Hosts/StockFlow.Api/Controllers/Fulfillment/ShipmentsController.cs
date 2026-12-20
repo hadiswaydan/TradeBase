@@ -63,8 +63,9 @@ public sealed class ShipmentsController(UseCaseRunner runner) : ApiController(ru
     /// <summary>Starts shipping a Confirmed order. The order becomes Processing. Returns the shipment ID.</summary>
     [HttpPost]
     [ProducesResponseType<IdResponse>(StatusCodes.Status201Created)]
-    public async Task<IActionResult> Create(CreateShipmentCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CreateShipmentRequest request, CancellationToken cancellationToken)
     {
+        var command = new CreateShipmentCommand(request.OrderId, CurrentUserId());
         var result = await Runner.RunAsync<CreateShipmentHandler, Result<Guid>>(
             handler => handler.HandleAsync(command, cancellationToken));
         if (result.IsFailure)
@@ -103,7 +104,7 @@ public sealed class ShipmentsController(UseCaseRunner runner) : ApiController(ru
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Ship(Guid shipmentId, ShipRequest request, CancellationToken cancellationToken)
     {
-        var command = new ShipShipmentCommand(shipmentId, request.TrackingNumber);
+        var command = new ShipShipmentCommand(shipmentId, request.TrackingNumber, CurrentUserId());
         var result = await Runner.RunAsync<ShipShipmentHandler, Result>(
             handler => handler.HandleAsync(command, cancellationToken));
         return NoContentOrError(result);
@@ -114,8 +115,9 @@ public sealed class ShipmentsController(UseCaseRunner runner) : ApiController(ru
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Deliver(Guid shipmentId, CancellationToken cancellationToken)
     {
+        var userId = CurrentUserId();
         var result = await Runner.RunAsync<MarkDeliveredHandler, Result>(
-            handler => handler.HandleAsync(shipmentId, cancellationToken));
+            handler => handler.HandleAsync(shipmentId, userId, cancellationToken));
         return NoContentOrError(result);
     }
 
@@ -129,6 +131,9 @@ public sealed class ShipmentsController(UseCaseRunner runner) : ApiController(ru
         return NoContent();
     }
 }
+
+/// <summary>The body of <c>POST /api/shipments</c>. Who starts it comes from the token (A4).</summary>
+public sealed record CreateShipmentRequest(Guid OrderId);
 
 /// <summary>The body of <c>POST /api/shipments/{id}/ship</c>.</summary>
 public sealed record ShipRequest(string TrackingNumber);

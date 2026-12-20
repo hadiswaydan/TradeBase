@@ -5,17 +5,20 @@ using StockFlow.Fulfillment.Application.Abstractions;
 using StockFlow.Fulfillment.Domain.Shipments;
 using StockFlow.Inventory.Contracts;
 using StockFlow.Orders.Contracts;
+using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Fulfillment.Application.Shipments;
 
-public sealed record ShipShipmentCommand(Guid ShipmentId, string TrackingNumber);
+/// <param name="UserId">The signed-in employee, from the token: recorded on the stock movements and the order's history.</param>
+public sealed record ShipShipmentCommand(Guid ShipmentId, string TrackingNumber, Guid UserId);
 
 public sealed class ShipShipmentValidator : AbstractValidator<ShipShipmentCommand>
 {
     public ShipShipmentValidator()
     {
         RuleFor(command => command.ShipmentId).NotEmpty();
+        RuleFor(command => command.UserId).NotEmpty();
         RuleFor(command => command.TrackingNumber)
             .Must(TrackingNumber.IsValid)
             .WithMessage($"A tracking number of 1-{TrackingNumber.MaxLength} characters is required.");
@@ -60,13 +63,14 @@ public sealed class ShipShipmentHandler(
             return shipped.Error;
         }
 
-        var consumed = await inventory.ConsumeReservationAsync(shipment.OrderId, cancellationToken);
+        var shippedBy = new UserId(command.UserId);
+        var consumed = await inventory.ConsumeReservationAsync(shipment.OrderId, shippedBy, cancellationToken);
         if (consumed.IsFailure)
         {
             return consumed.Error;
         }
 
-        var marked = await orders.MarkShippedAsync(shipment.OrderId, cancellationToken);
+        var marked = await orders.MarkShippedAsync(shipment.OrderId, shippedBy, cancellationToken);
         if (marked.IsFailure)
         {
             return marked.Error;

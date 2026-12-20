@@ -3,8 +3,8 @@ using StockFlow.BuildingBlocks.Application.Queries;
 using StockFlow.Identity.Application.Abstractions;
 using StockFlow.Identity.Domain.Customers;
 using StockFlow.Identity.Domain.Employees;
-using StockFlow.Identity.Domain.Users;
 using StockFlow.Identity.Infrastructure.Persistence;
+using StockFlow.SharedKernel.Ids;
 
 namespace StockFlow.Identity.Infrastructure.Queries;
 

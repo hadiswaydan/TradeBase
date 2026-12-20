@@ -9,13 +9,15 @@ using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Fulfillment.Application.Shipments;
 
-public sealed record CreateShipmentCommand(Guid OrderId);
+/// <param name="UserId">The signed-in employee, from the token: recorded in the order's history.</param>
+public sealed record CreateShipmentCommand(Guid OrderId, Guid UserId);
 
 public sealed class CreateShipmentValidator : AbstractValidator<CreateShipmentCommand>
 {
     public CreateShipmentValidator()
     {
         RuleFor(command => command.OrderId).NotEmpty();
+        RuleFor(command => command.UserId).NotEmpty();
     }
 }
 
@@ -71,7 +73,7 @@ public sealed class CreateShipmentHandler(
         var shipment = Shipment.Create(order.OrderId, order.CustomerId, order.WarehouseId, items, clock.GetUtcNow());
         shipments.Add(shipment);
 
-        var started = await orders.StartProcessingAsync(orderId, cancellationToken);
+        var started = await orders.StartProcessingAsync(orderId, new UserId(command.UserId), cancellationToken);
         if (started.IsFailure)
         {
             return started.Error;

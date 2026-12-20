@@ -5,7 +5,8 @@ using StockFlow.Api.Controllers.Payments;
 using StockFlow.Api.Http;
 using StockFlow.Fulfillment.Application.Abstractions;
 using StockFlow.Fulfillment.Application.Queries;
-using StockFlow.Fulfillment.Application.Shipments;
+using StockFlow.Identity.Application.Abstractions;
+using StockFlow.Inventory.Application.Abstractions;
 using StockFlow.Orders.Application.Abstractions;
 using StockFlow.Payments.Infrastructure.Gateway;
 
@@ -29,7 +30,7 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
         Assert.Equal(paid.OrderId, waiting.OrderId);
 
         // Create: the order becomes Processing and leaves the queue.
-        var created = await admin.PostAsJsonAsync("/api/shipments", new CreateShipmentCommand(paid.OrderId));
+        var created = await admin.PostAsJsonAsync("/api/shipments", new CreateShipmentRequest(paid.OrderId));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var shipmentId = (await created.Content.ReadFromJsonAsync<IdResponse>())!.Id;
         Assert.Equal("Processing", await OrderStatusAsync(paid.Customer, paid.OrderId));
@@ -59,6 +60,18 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
         var delivered = await admin.GetFromJsonAsync<ShipmentDetails>($"/api/shipments/{shipmentId}");
         Assert.Equal("Delivered", delivered!.Status);
         Assert.NotNull(delivered.DeliveredAt);
+
+        // Every step records who took it (O7): the customer's user placed and paid, the employee
+        // started, shipped and delivered. The stock movements name the employee too.
+        var customerUser = (await paid.Customer.GetFromJsonAsync<UserProfile>("/api/account/me"))!.UserId;
+        var employee = (await admin.GetFromJsonAsync<UserProfile>("/api/account/me"))!.UserId;
+        var order = await paid.Customer.GetFromJsonAsync<OrderDetails>($"/api/orders/{paid.OrderId}");
+        Assert.Equal(
+            [$"user:{customerUser}", $"user:{customerUser}", $"user:{employee}", $"user:{employee}", $"user:{employee}"],
+            order!.History.Select(entry => entry.ChangedBy));
+        var movements = await admin.GetFromJsonAsync<List<MovementEntry>>(
+            $"/api/warehouses/{paid.WarehouseId}/products/{paid.ProductId}/movements");
+        Assert.All(movements!, movement => Assert.Equal(employee, movement.PerformedBy));
     }
 
     [Fact]
@@ -69,7 +82,7 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
         var customer = await api.NewCustomerAsync();
         var orderId = await ApiFactory.PlaceOrderAsync(customer, productId, quantity: 1);
 
-        var response = await admin.PostAsJsonAsync("/api/shipments", new CreateShipmentCommand(orderId));
+        var response = await admin.PostAsJsonAsync("/api/shipments", new CreateShipmentRequest(orderId));
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal("Fulfillment.OrderNotReadyToShip", await ApiFactory.ReadErrorCodeAsync(response));
@@ -82,8 +95,8 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
         var admin = await api.AdministratorAsync();
 
         var responses = await Task.WhenAll(
-            admin.PostAsJsonAsync("/api/shipments", new CreateShipmentCommand(paid.OrderId)),
-            admin.PostAsJsonAsync("/api/shipments", new CreateShipmentCommand(paid.OrderId)));
+            admin.PostAsJsonAsync("/api/shipments", new CreateShipmentRequest(paid.OrderId)),
+            admin.PostAsJsonAsync("/api/shipments", new CreateShipmentRequest(paid.OrderId)));
 
         var statuses = responses.Select(response => response.StatusCode).OrderBy(status => status).ToList();
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], statuses);
@@ -111,7 +124,7 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
     {
         var paid = await PaidOrderAsync(quantity: 1);
         var admin = await api.AdministratorAsync();
-        var shipmentId = await ApiFactory.PostForIdAsync(admin, "/api/shipments", new CreateShipmentCommand(paid.OrderId));
+        var shipmentId = await ApiFactory.PostForIdAsync(admin, "/api/shipments", new CreateShipmentRequest(paid.OrderId));
 
         var response = await admin.PostAsJsonAsync($"/api/shipments/{shipmentId}/ship", new ShipRequest("1Z-EARLY"));
 
@@ -125,10 +138,10 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
     {
         var paid = await PaidOrderAsync(quantity: 1);
         var admin = await api.AdministratorAsync();
-        await ApiFactory.PostForIdAsync(admin, "/api/shipments", new CreateShipmentCommand(paid.OrderId));
+        await ApiFactory.PostForIdAsync(admin, "/api/shipments", new CreateShipmentRequest(paid.OrderId));
         var stranger = await api.NewCustomerAsync();
 
-        var create = await paid.Customer.PostAsJsonAsync("/api/shipments", new CreateShipmentCommand(paid.OrderId));
+        var create = await paid.Customer.PostAsJsonAsync("/api/shipments", new CreateShipmentRequest(paid.OrderId));
         var peek = await stranger.GetAsync($"/api/orders/{paid.OrderId}/shipment");
 
         Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
@@ -170,7 +183,7 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
 
     private static async Task<Guid> PackedShipmentAsync(HttpClient admin, Guid orderId)
     {
-        var shipmentId = await ApiFactory.PostForIdAsync(admin, "/api/shipments", new CreateShipmentCommand(orderId));
+        var shipmentId = await ApiFactory.PostForIdAsync(admin, "/api/shipments", new CreateShipmentRequest(orderId));
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/shipments/{shipmentId}/start-picking", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/shipments/{shipmentId}/pack", null)).StatusCode);
         return shipmentId;

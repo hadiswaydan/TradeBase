@@ -2,7 +2,7 @@ using FluentValidation;
 using StockFlow.BuildingBlocks.Application.Persistence;
 using StockFlow.BuildingBlocks.Application.Validation;
 using StockFlow.Identity.Application.Abstractions;
-using StockFlow.Identity.Domain.Users;
+using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
 
 namespace StockFlow.Identity.Application.SignIn;

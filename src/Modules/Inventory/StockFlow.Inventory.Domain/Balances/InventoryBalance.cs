@@ -73,12 +73,12 @@ public sealed class InventoryBalance : AggregateRoot<InventoryBalanceId>
     }
 
     /// <summary>Goods arrived from a supplier. Always allowed.</summary>
-    public InventoryMovement Receive(Quantity quantity, MovementReference reference, DateTimeOffset now)
+    public InventoryMovement Receive(Quantity quantity, MovementReference reference, UserId performedBy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(quantity);
 
         OnHand = checked(OnHand + quantity.Value);
-        return RecordMovement(MovementType.Receipt, quantity, reference, now);
+        return RecordMovement(MovementType.Receipt, quantity, reference, performedBy, now);
     }
 
     /// <summary>
@@ -117,21 +117,21 @@ public sealed class InventoryBalance : AggregateRoot<InventoryBalanceId>
     /// <see cref="Reserved"/> drop. Only reserved stock can ship, so shipping more than is
     /// reserved is a bug and throws.
     /// </summary>
-    public InventoryMovement Ship(Quantity quantity, MovementReference reference, DateTimeOffset now)
+    public InventoryMovement Ship(Quantity quantity, MovementReference reference, UserId performedBy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(quantity);
         EnsureReservedAtLeast(quantity, "ship");
 
         Reserved -= quantity.Value;
         OnHand -= quantity.Value;
-        return RecordMovement(MovementType.Shipment, quantity, reference, now);
+        return RecordMovement(MovementType.Shipment, quantity, reference, performedBy, now);
     }
 
     /// <summary>
     /// Stock leaves for another warehouse. Only <em>available</em> stock can go: stock reserved
     /// for an order must stay where the order expects it (D4). Fails, changing nothing, otherwise.
     /// </summary>
-    public Result<InventoryMovement> TransferOut(Quantity quantity, MovementReference reference, DateTimeOffset now)
+    public Result<InventoryMovement> TransferOut(Quantity quantity, MovementReference reference, UserId performedBy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(quantity);
 
@@ -141,27 +141,28 @@ public sealed class InventoryBalance : AggregateRoot<InventoryBalanceId>
         }
 
         OnHand -= quantity.Value;
-        return RecordMovement(MovementType.TransferOut, quantity, reference, now);
+        return RecordMovement(MovementType.TransferOut, quantity, reference, performedBy, now);
     }
 
     /// <summary>Stock arrives from another warehouse. Always allowed.</summary>
-    public InventoryMovement TransferIn(Quantity quantity, MovementReference reference, DateTimeOffset now)
+    public InventoryMovement TransferIn(Quantity quantity, MovementReference reference, UserId performedBy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(quantity);
 
         OnHand = checked(OnHand + quantity.Value);
-        return RecordMovement(MovementType.TransferIn, quantity, reference, now);
+        return RecordMovement(MovementType.TransferIn, quantity, reference, performedBy, now);
     }
 
     private InventoryMovement RecordMovement(
         MovementType type,
         Quantity quantity,
         MovementReference reference,
+        UserId performedBy,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(reference);
         EnsureInvariant();
-        return InventoryMovement.Record(this, type, quantity, reference, now);
+        return InventoryMovement.Record(this, type, quantity, reference, performedBy, now);
     }
 
     private void EnsureReservedAtLeast(Quantity quantity, string operation)

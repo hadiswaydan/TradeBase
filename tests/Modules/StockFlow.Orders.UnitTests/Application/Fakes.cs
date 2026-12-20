@@ -133,7 +133,7 @@ internal sealed class FakeInventoryService : IInventoryService
         return Task.FromResult(Result.Success());
     }
 
-    public Task<Result> ConsumeReservationAsync(OrderId orderId, CancellationToken cancellationToken) =>
+    public Task<Result> ConsumeReservationAsync(OrderId orderId, UserId shippedBy, CancellationToken cancellationToken) =>
         Task.FromResult(Result.Success());
 }
 

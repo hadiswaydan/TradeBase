@@ -31,4 +31,5 @@ public sealed record MovementEntry(
     int QuantityChange,
     string ReferenceType,
     Guid ReferenceId,
+    Guid PerformedBy,
     DateTimeOffset OccurredAt);

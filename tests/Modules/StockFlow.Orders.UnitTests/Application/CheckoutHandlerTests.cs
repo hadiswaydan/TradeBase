@@ -173,7 +173,7 @@ public class CheckoutHandlerTests
         var quoteId = await _world.QuoteAsync((_keyboard, 6));
 
         var result = await _world.AcceptQuote().HandleAsync(
-            new AcceptQuoteCommand(quoteId, Guid.CreateVersion7()),
+            new AcceptQuoteCommand(quoteId, Guid.CreateVersion7(), TestData.User.Value),
             CancellationToken.None);
 
         Assert.Equal("Orders.QuoteNotFound", result.Error.Code);

@@ -29,7 +29,7 @@ public class OrderHandlerTests
     public async Task Cancel_APaidOrder_FailsAndReleasesNothing()
     {
         var order = await PlaceOrderAsync();
-        await _world.ConfirmPayment().HandleAsync(order.Id, CancellationToken.None);
+        await _world.ConfirmPayment().HandleAsync(order.Id, TestData.User, CancellationToken.None);
         var commitsBefore = _world.UnitOfWork.Commits;
 
         var result = await CancelAsync(order);
@@ -45,7 +45,7 @@ public class OrderHandlerTests
         var order = await PlaceOrderAsync();
 
         var result = await _world.CancelOrder().HandleAsync(
-            new CancelOrderCommand(order.Id.Value, Guid.CreateVersion7()),
+            new CancelOrderCommand(order.Id.Value, Guid.CreateVersion7(), TestData.User.Value),
             CancellationToken.None);
 
         Assert.Equal("Orders.OrderNotFound", result.Error.Code);
@@ -70,7 +70,7 @@ public class OrderHandlerTests
     {
         // D3: payment won the race; the Worker's list was stale.
         var order = await PlaceOrderAsync();
-        await _world.ConfirmPayment().HandleAsync(order.Id, CancellationToken.None);
+        await _world.ConfirmPayment().HandleAsync(order.Id, TestData.User, CancellationToken.None);
         _world.Clock.Advance(Order.PaymentWindow + TimeSpan.FromSeconds(1));
 
         var result = await _world.ExpireOrder().HandleAsync(order.Id.Value, CancellationToken.None);
@@ -86,7 +86,7 @@ public class OrderHandlerTests
         var order = await PlaceOrderAsync();
         var commitsBefore = _world.UnitOfWork.Commits;
 
-        var result = await _world.ConfirmPayment().HandleAsync(order.Id, CancellationToken.None);
+        var result = await _world.ConfirmPayment().HandleAsync(order.Id, TestData.User, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(OrderStatus.Confirmed, order.Status);
@@ -105,5 +105,5 @@ public class OrderHandlerTests
     }
 
     private Task<StockFlow.SharedKernel.Results.Result> CancelAsync(Order order) =>
-        _world.CancelOrder().HandleAsync(new CancelOrderCommand(order.Id.Value, _world.CustomerId), CancellationToken.None);
+        _world.CancelOrder().HandleAsync(new CancelOrderCommand(order.Id.Value, _world.CustomerId, TestData.User.Value), CancellationToken.None);
 }

@@ -19,6 +19,7 @@ public static class SharedIdConversions
         configuration.Properties<OrderId>().HaveConversion<OrderIdConverter>();
         configuration.Properties<WarehouseId>().HaveConversion<WarehouseIdConverter>();
         configuration.Properties<CustomerId>().HaveConversion<CustomerIdConverter>();
+        configuration.Properties<UserId>().HaveConversion<UserIdConverter>();
         return configuration;
     }
 }
@@ -30,3 +31,5 @@ public sealed class OrderIdConverter() : ValueConverter<OrderId, Guid>(id => id.
 public sealed class WarehouseIdConverter() : ValueConverter<WarehouseId, Guid>(id => id.Value, value => new WarehouseId(value));
 
 public sealed class CustomerIdConverter() : ValueConverter<CustomerId, Guid>(id => id.Value, value => new CustomerId(value));
+
+public sealed class UserIdConverter() : ValueConverter<UserId, Guid>(id => id.Value, value => new UserId(value));

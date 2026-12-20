@@ -83,7 +83,7 @@ public class ReceiveStockHandlerTests
         _world.AddStock(warehouse.Id, _keyboard, onHand: 5);
 
         var result = await _world.ReceiveStock().HandleAsync(
-            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 10), new(_mouse.Value, 3)]),
+            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 10), new(_mouse.Value, 3)], TestData.Clerk.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -105,7 +105,7 @@ public class ReceiveStockHandlerTests
         var unknown = ProductId.New();
 
         var result = await _world.ReceiveStock().HandleAsync(
-            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1), new(unknown.Value, 1)]),
+            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1), new(unknown.Value, 1)], TestData.Clerk.Value),
             CancellationToken.None);
 
         Assert.Equal("Inventory.ProductNotFound", result.Error.Code);
@@ -120,7 +120,7 @@ public class ReceiveStockHandlerTests
         var warehouse = _world.AddWarehouse(active: false);
 
         var result = await _world.ReceiveStock().HandleAsync(
-            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1)]),
+            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1)], TestData.Clerk.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -132,10 +132,10 @@ public class ReceiveStockHandlerTests
         var warehouse = _world.AddWarehouse();
 
         var duplicate = await _world.ReceiveStock().HandleAsync(
-            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1), new(_keyboard.Value, 2)]),
+            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1), new(_keyboard.Value, 2)], TestData.Clerk.Value),
             CancellationToken.None);
         var zero = await _world.ReceiveStock().HandleAsync(
-            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 0)]),
+            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 0)], TestData.Clerk.Value),
             CancellationToken.None);
 
         Assert.Equal(ValidationExtensions.ValidationFailedCode, duplicate.Error.Code);
@@ -151,7 +151,7 @@ public class ReceiveStockHandlerTests
             new InvalidOperationException());
 
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() => _world.ReceiveStock().HandleAsync(
-            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1)]),
+            new ReceiveStockCommand(warehouse.Id.Value, [new(_keyboard.Value, 1)], TestData.Clerk.Value),
             CancellationToken.None));
     }
 }
@@ -170,7 +170,7 @@ public class TransferStockHandlerTests
         _world.AddStock(source.Id, _keyboard, onHand: 10);
 
         var result = await _world.TransferStock().HandleAsync(
-            new TransferStockCommand(source.Id.Value, destination.Id.Value, [new(_keyboard.Value, 4)]),
+            new TransferStockCommand(source.Id.Value, destination.Id.Value, [new(_keyboard.Value, 4)], TestData.Clerk.Value),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -191,7 +191,8 @@ public class TransferStockHandlerTests
             new TransferStockCommand(
                 source.Id.Value,
                 destination.Id.Value,
-                [new(_keyboard.Value, 3), new(_mouse.Value, 1)]),
+                [new(_keyboard.Value, 3), new(_mouse.Value, 1)],
+                TestData.Clerk.Value),
             CancellationToken.None);
 
         Assert.Equal(InventoryErrors.InsufficientStockCode, result.Error.Code);
@@ -209,7 +210,7 @@ public class TransferStockHandlerTests
         var warehouse = _world.AddWarehouse();
 
         var result = await _world.TransferStock().HandleAsync(
-            new TransferStockCommand(warehouse.Id.Value, warehouse.Id.Value, [new(_keyboard.Value, 1)]),
+            new TransferStockCommand(warehouse.Id.Value, warehouse.Id.Value, [new(_keyboard.Value, 1)], TestData.Clerk.Value),
             CancellationToken.None);
 
         Assert.Equal(ValidationExtensions.ValidationFailedCode, result.Error.Code);

@@ -47,7 +47,8 @@ public interface IInventoryService
     Task<Result> ReleaseReservationAsync(OrderId orderId, StockReleaseReason reason, CancellationToken cancellationToken);
 
     /// <summary>Ships the order's reserved stock: reduces on-hand stock and records shipment movements.</summary>
-    Task<Result> ConsumeReservationAsync(OrderId orderId, CancellationToken cancellationToken);
+    /// <param name="shippedBy">The employee who shipped the parcel, recorded on each movement.</param>
+    Task<Result> ConsumeReservationAsync(OrderId orderId, UserId shippedBy, CancellationToken cancellationToken);
 }
 
 /// <summary>One requested product and quantity. Quantity must be greater than zero.</summary>
