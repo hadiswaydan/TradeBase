@@ -36,9 +36,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private static int _nextPriority;
 
-    private readonly string _connectionString =
-        $"Server=(localdb)\\MSSQLLocalDB;Database=TradeBase_Tests_{Guid.NewGuid():N};" +
-        "Trusted_Connection=True;TrustServerCertificate=True";
+    private readonly string _connectionString = TestDatabase.NewConnectionString();
 
     /// <summary>Warehouse priorities must be unique, and the tests share one database.</summary>
     public static int NextPriority() => Interlocked.Increment(ref _nextPriority);

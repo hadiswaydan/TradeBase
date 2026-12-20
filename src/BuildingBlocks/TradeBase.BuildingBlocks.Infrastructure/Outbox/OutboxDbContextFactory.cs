@@ -9,12 +9,9 @@ namespace TradeBase.BuildingBlocks.Infrastructure.Outbox;
 /// </summary>
 internal sealed class OutboxDbContextFactory : IDesignTimeDbContextFactory<OutboxDbContext>
 {
-    private const string LocalDatabase =
-        "Server=(localdb)\\MSSQLLocalDB;Database=TradeBase;Trusted_Connection=True;TrustServerCertificate=True";
-
     public OutboxDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("TRADEBASE_CONNECTION") ?? LocalDatabase;
+        var connectionString = SharedSettings.ConnectionString();
         var session = new DatabaseSession(connectionString);
 
         var options = new DbContextOptionsBuilder<OutboxDbContext>()

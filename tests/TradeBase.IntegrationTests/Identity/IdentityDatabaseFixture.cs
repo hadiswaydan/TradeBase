@@ -37,9 +37,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var connectionString =
-            $"Server=(localdb)\\MSSQLLocalDB;Database=TradeBase_Tests_{Guid.NewGuid():N};" +
-            "Trusted_Connection=True;TrustServerCertificate=True";
+        var connectionString = TestDatabase.NewConnectionString();
 
         var services = new ServiceCollection();
 

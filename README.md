@@ -23,6 +23,7 @@ TradeBase/
 ├── Directory.Build.props        Settings applied to EVERY project (net10.0, nullable, warnings-as-errors)
 ├── Directory.Packages.props     Central Package Management: every NuGet version lives here, once
 ├── TradeBase.slnx               Solution file (new XML format)
+├── appsettings.Shared.json      The database connection string, for the hosts, dotnet ef and the tests
 ├── src/
 │   ├── Hosts/
 │   │   ├── TradeBase.Api                  ASP.NET Core Web API (controllers, auth, middleware)
@@ -176,7 +177,7 @@ dotnet user-secrets set "Identity:FirstAdministrator:Password" "<a local passwor
 dotnet user-secrets set "Identity:FirstAdministrator:FullName" "Local Administrator" --project src/Hosts/TradeBase.Api
 ```
 
-Then start it. In Development the API creates the LocalDB database and applies every module's
+Then start it. In Development the API creates the database and applies every module's
 migrations itself:
 
 ```powershell
@@ -185,3 +186,39 @@ dotnet run --project src/Hosts/TradeBase.Api
 
 `src/Hosts/TradeBase.Api/TradeBase.Api.http` then walks through the whole checkout, request by
 request. Put the administrator password you chose in its `@adminPassword` line.
+
+## 9. Running the tests
+
+```powershell
+dotnet test TradeBase.slnx
+```
+
+The unit and architecture tests need nothing. The integration tests need a SQL Server: each
+test class makes its own empty database there (`TradeBase_Tests_<random>`), applies the
+migrations, and deletes it when it's done. They never touch the `TradeBase` database.
+
+That server is the one in the shared connection string (below); the database name in it is
+replaced.
+
+## 10. The database connection string
+
+It is written once, in `appsettings.Shared.json` at the root of the repository: LocalDB, which
+comes with Visual Studio, and a database named `TradeBase`. Everything reads it from there,
+through `SharedSettings` (BuildingBlocks.Infrastructure):
+
+| Who | How |
+|---|---|
+| API and Worker | Load the file as their lowest-priority settings, so their own appsettings, user secrets and environment variables can override it |
+| `dotnet ef` tools | Each module's design-time factory calls `SharedSettings.ConnectionString()` |
+| Integration tests | Use its server for their throwaway databases |
+
+To use another SQL Server, such as one in Docker or in CI, don't edit the file: set the
+environment variable `ConnectionStrings__TradeBase`. It overrides the file for all of them.
+For example, in PowerShell:
+
+```powershell
+$env:ConnectionStrings__TradeBase = "Server=localhost,1433;Database=TradeBase;User Id=sa;Password=<the container's password>;TrustServerCertificate=True"
+```
+
+A deployed app has no repository around it, so it finds no file and takes the connection
+string from its environment.

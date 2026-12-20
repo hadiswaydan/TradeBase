@@ -15,6 +15,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // The composition root: the only place that knows every module exists.
 // Building blocks first (database session, unit of work, clock), then each module.
+
+// The connection string is in appsettings.Shared.json, at the root of the repository, shared
+// with the Worker, the dotnet ef tools and the tests. Anything else here can override it.
+builder.Configuration.AddSharedSettings(builder.Environment.ContentRootPath);
 var connectionString = builder.Configuration.GetConnectionString("TradeBase")
     ?? throw new InvalidOperationException("Connection string 'TradeBase' is not configured.");
 var currency = builder.Configuration["Store:Currency"]

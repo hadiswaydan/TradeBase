@@ -11,6 +11,9 @@ var builder = Host.CreateApplicationBuilder(args);
 
 // The Worker's composition root, configured exactly like the API's: same building blocks,
 // same modules, so a use case behaves the same whichever host runs it.
+
+// The connection string is in appsettings.Shared.json, at the root of the repository (see the API).
+builder.Configuration.AddSharedSettings(builder.Environment.ContentRootPath);
 var connectionString = builder.Configuration.GetConnectionString("TradeBase")
     ?? throw new InvalidOperationException("Connection string 'TradeBase' is not configured.");
 var currency = builder.Configuration["Store:Currency"]

@@ -10,12 +10,9 @@ namespace TradeBase.Notifications.Infrastructure.Persistence;
 /// </summary>
 internal sealed class NotificationsDbContextFactory : IDesignTimeDbContextFactory<NotificationsDbContext>
 {
-    private const string LocalDatabase =
-        "Server=(localdb)\\MSSQLLocalDB;Database=TradeBase;Trusted_Connection=True;TrustServerCertificate=True";
-
     public NotificationsDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("TRADEBASE_CONNECTION") ?? LocalDatabase;
+        var connectionString = SharedSettings.ConnectionString();
         var session = new DatabaseSession(connectionString);
 
         var options = new DbContextOptionsBuilder<NotificationsDbContext>()

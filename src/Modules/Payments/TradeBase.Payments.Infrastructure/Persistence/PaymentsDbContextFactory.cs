@@ -10,12 +10,9 @@ namespace TradeBase.Payments.Infrastructure.Persistence;
 /// </summary>
 internal sealed class PaymentsDbContextFactory : IDesignTimeDbContextFactory<PaymentsDbContext>
 {
-    private const string LocalDatabase =
-        "Server=(localdb)\\MSSQLLocalDB;Database=TradeBase;Trusted_Connection=True;TrustServerCertificate=True";
-
     public PaymentsDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("TRADEBASE_CONNECTION") ?? LocalDatabase;
+        var connectionString = SharedSettings.ConnectionString();
         var session = new DatabaseSession(connectionString);
 
         var options = new DbContextOptionsBuilder<PaymentsDbContext>()

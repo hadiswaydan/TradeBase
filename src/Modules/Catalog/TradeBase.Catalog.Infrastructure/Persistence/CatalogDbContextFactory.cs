@@ -10,18 +10,14 @@ namespace TradeBase.Catalog.Infrastructure.Persistence;
 /// dependency injection. Never used at runtime.
 /// </summary>
 /// <remarks>
-/// <c>migrations add</c> doesn't connect at all. <c>database update</c> does: it uses the
-/// <c>TRADEBASE_CONNECTION</c> environment variable if set, otherwise the local developer
-/// database.
+/// <c>migrations add</c> doesn't connect at all. <c>database update</c> does: it uses the connection
+/// string in <c>appsettings.Shared.json</c>, through <c>SharedSettings</c>.
 /// </remarks>
 internal sealed class CatalogDbContextFactory : IDesignTimeDbContextFactory<CatalogDbContext>
 {
-    private const string LocalDatabase =
-        "Server=(localdb)\\MSSQLLocalDB;Database=TradeBase;Trusted_Connection=True;TrustServerCertificate=True";
-
     public CatalogDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("TRADEBASE_CONNECTION") ?? LocalDatabase;
+        var connectionString = SharedSettings.ConnectionString();
         var session = new DatabaseSession(connectionString);
 
         var options = new DbContextOptionsBuilder<CatalogDbContext>()

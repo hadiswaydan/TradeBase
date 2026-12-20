@@ -10,12 +10,9 @@ namespace TradeBase.Fulfillment.Infrastructure.Persistence;
 /// </summary>
 internal sealed class FulfillmentDbContextFactory : IDesignTimeDbContextFactory<FulfillmentDbContext>
 {
-    private const string LocalDatabase =
-        "Server=(localdb)\\MSSQLLocalDB;Database=TradeBase;Trusted_Connection=True;TrustServerCertificate=True";
-
     public FulfillmentDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("TRADEBASE_CONNECTION") ?? LocalDatabase;
+        var connectionString = SharedSettings.ConnectionString();
         var session = new DatabaseSession(connectionString);
 
         var options = new DbContextOptionsBuilder<FulfillmentDbContext>()
