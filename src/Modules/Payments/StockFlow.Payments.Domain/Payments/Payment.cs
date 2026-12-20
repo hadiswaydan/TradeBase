@@ -99,13 +99,18 @@ public sealed class Payment : AggregateRoot<PaymentId>
         return Result.Success();
     }
 
-    /// <summary>The provider charged the customer. The payment is complete.</summary>
+    /// <summary>
+    /// The provider charged the customer. The payment is complete. Raises
+    /// <see cref="PaymentSucceeded"/>; it can happen only once, since a succeeded payment takes
+    /// no more attempts.
+    /// </summary>
     public PaymentAttempt RecordSucceededAttempt(IdempotencyKey key, DateTimeOffset now)
     {
         var attempt = Add(PaymentAttempt.Succeeded(key, now));
 
         Status = PaymentStatus.Succeeded;
         CompletedAt = now;
+        Raise(new PaymentSucceeded(Id, OrderId, CustomerId, Amount, now));
         return attempt;
     }
 

@@ -23,6 +23,15 @@ public class OrderTests
     }
 
     [Fact]
+    public void Place_RaisesOrderPlaced_ForTheOutbox()
+    {
+        var order = NewOrder();
+
+        var placed = Assert.IsType<OrderPlaced>(Assert.Single(order.DomainEvents));
+        Assert.Equal(new OrderPlaced(order.Id, Customer, Eur(340m), Now), placed);
+    }
+
+    [Fact]
     public void Confirm_BeforeOrAtTheDeadline_Confirms()
     {
         var order = NewOrder();

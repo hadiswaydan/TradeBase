@@ -6,8 +6,10 @@ using StockFlow.Inventory.Application.Queries;
 using StockFlow.Orders.Application.Abstractions;
 using StockFlow.Orders.Application.Checkout;
 using StockFlow.Orders.Application.Orders;
+using StockFlow.IntegrationTests.Outbox;
 using StockFlow.Orders.Application.Queries;
 using StockFlow.Orders.Contracts;
+using StockFlow.Orders.Contracts.IntegrationEvents;
 using StockFlow.Orders.Domain.Orders;
 using StockFlow.SharedKernel.Ids;
 using StockFlow.SharedKernel.Results;
@@ -55,6 +57,12 @@ public class CheckoutPersistenceTests(OrdersDatabaseFixture database) : IClassFi
         var closed = await GetQuoteAsync(_customer, quote.QuoteId);
         Assert.Equal("Accepted", closed.Status);
         Assert.Equal(accepted.Value.OrderId, closed.OrderId);
+
+        // The outbox's side of the same transaction (OB2).
+        var orderPlaced = Assert.IsType<OrderPlacedIntegrationEvent>(
+            Assert.Single(await OutboxContents.EventsMentioningAsync(database.Services, _customer)));
+        Assert.Equal(accepted.Value.OrderId, orderPlaced.OrderId);
+        Assert.Equal((300m, "EUR"), (orderPlaced.Total, orderPlaced.Currency));
     }
 
     [Fact]
@@ -110,6 +118,9 @@ public class CheckoutPersistenceTests(OrdersDatabaseFixture database) : IClassFi
         Assert.All(results, result => Assert.True(result.Value.OrderPlaced));
         Assert.Equal(results[0].Value.OrderId, results[1].Value.OrderId);
         Assert.Equal(3, (await StockAsync(warehouse, keyboard)).Reserved);
+
+        // The loser's OrderPlaced was rolled back with its order: one order, one event.
+        Assert.Single(await OutboxContents.EventsMentioningAsync(database.Services, _customer));
     }
 
     [Fact]

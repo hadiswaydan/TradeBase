@@ -1,9 +1,11 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using StockFlow.BuildingBlocks.Infrastructure;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.Fulfillment.Application.Abstractions;
 using StockFlow.Fulfillment.Application.Queries;
 using StockFlow.Fulfillment.Application.Shipments;
+using StockFlow.Fulfillment.Infrastructure.IntegrationEvents;
 using StockFlow.Fulfillment.Infrastructure.Persistence;
 using StockFlow.Fulfillment.Infrastructure.Queries;
 
@@ -19,6 +21,9 @@ public static class FulfillmentModule
 
         services.AddScoped<IShipmentRepository, ShipmentRepository>();
         services.AddScoped<IShipmentsReadStore, ShipmentsReadStore>();
+
+        // What other modules hear about, through the outbox (OB2).
+        services.AddSingleton<IIntegrationEventMapper, FulfillmentIntegrationEventMapper>();
 
         services.AddValidatorsFromAssemblyContaining<CreateShipmentValidator>(ServiceLifetime.Singleton);
 

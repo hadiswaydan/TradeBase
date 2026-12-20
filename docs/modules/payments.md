@@ -106,8 +106,9 @@ for real.
 
 ## 5. Public contract (Payments.Contracts)
 
-Empty for now: no other module needs to ask Payments anything yet. When Notifications sends
-"payment received" emails, it will learn about payments through an outbox event, not a call.
+No service: no other module needs to ask Payments anything yet. It holds one integration
+event, `PaymentSucceededIntegrationEvent`, written to the outbox when a payment succeeds
+([outbox.md](../outbox.md)). Notifications will learn about payments from it, not from a call.
 
 Payments itself calls Orders through `IOrderService`: `GetOrderAsync` and `ConfirmPaymentAsync`.
 
@@ -174,7 +175,8 @@ usual 400 validation answer.
   body; here the stored answer is returned without comparing.
 - **Refunds.** Cancelling is only possible before payment (spec 1.5), so there is nothing to
   refund yet.
-- **Events.** No `PaymentSucceeded` message for Notifications until the outbox exists.
+- **Failed payments.** Only a success is announced (`PaymentSucceededIntegrationEvent`); a
+  declined attempt raises no event.
 
 ---
 

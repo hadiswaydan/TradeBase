@@ -5,9 +5,13 @@ using StockFlow.Api.Controllers.Payments;
 using StockFlow.Api.Http;
 using StockFlow.Fulfillment.Application.Abstractions;
 using StockFlow.Fulfillment.Application.Queries;
+using StockFlow.Fulfillment.Contracts.IntegrationEvents;
 using StockFlow.Identity.Application.Abstractions;
+using StockFlow.IntegrationTests.Outbox;
 using StockFlow.Inventory.Application.Abstractions;
 using StockFlow.Orders.Application.Abstractions;
+using StockFlow.Orders.Contracts.IntegrationEvents;
+using StockFlow.Payments.Contracts.IntegrationEvents;
 using StockFlow.Payments.Infrastructure.Gateway;
 
 namespace StockFlow.IntegrationTests.Api;
@@ -72,6 +76,15 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
         var movements = await admin.GetFromJsonAsync<List<MovementEntry>>(
             $"/api/warehouses/{paid.WarehouseId}/products/{paid.ProductId}/movements");
         Assert.All(movements!, movement => Assert.Equal(employee, movement.PerformedBy));
+
+        // Each module told the others what happened, through the outbox (OB2): placed by
+        // Orders, paid by Payments, shipped with its tracking number by Fulfillment.
+        var events = await OutboxContents.EventsMentioningAsync(api.Services, paid.OrderId);
+        Assert.Equal(3, events.Count);
+        Assert.IsType<OrderPlacedIntegrationEvent>(events[0]);
+        Assert.IsType<PaymentSucceededIntegrationEvent>(events[1]);
+        var shipped = Assert.IsType<ShipmentShippedIntegrationEvent>(events[2]);
+        Assert.Equal((shipmentId, "1Z-TEST-001"), (shipped.ShipmentId, shipped.TrackingNumber));
     }
 
     [Fact]
@@ -117,6 +130,10 @@ public sealed class FulfillmentApiTests(ApiFactory api) : IClassFixture<ApiFacto
         Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.Conflict], statuses);
         var stock = await ApiFactory.StockOfAsync(admin, paid.WarehouseId, paid.ProductId);
         Assert.Equal(3, stock.OnHand);
+
+        // The losing request's ShipmentShipped was rolled back with its changes.
+        var events = await OutboxContents.EventsMentioningAsync(api.Services, paid.OrderId);
+        Assert.Single(events, integrationEvent => integrationEvent is ShipmentShippedIntegrationEvent);
     }
 
     [Fact]

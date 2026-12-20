@@ -93,6 +93,22 @@ public sealed class ShipmentTests
     }
 
     [Fact]
+    public void Shipping_raises_ShipmentShipped_for_the_outbox_once()
+    {
+        var shipment = TestData.PackedShipment();
+        var shippedAt = TestData.Now.AddHours(2);
+
+        shipment.Ship(TestData.Tracking, shippedAt);
+        shipment.Ship(new TrackingNumber("OTHER-123"), shippedAt.AddHours(1));
+        shipment.MarkDelivered(shippedAt.AddDays(1));
+
+        var shipped = Assert.IsType<ShipmentShipped>(Assert.Single(shipment.DomainEvents));
+        Assert.Equal(
+            new ShipmentShipped(shipment.Id, shipment.OrderId, shipment.CustomerId, TestData.Tracking, shippedAt),
+            shipped);
+    }
+
+    [Fact]
     public void Repeating_picking_packing_or_delivery_changes_nothing()
     {
         var picking = TestData.PendingShipment();

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using StockFlow.BuildingBlocks.Application;
 using StockFlow.BuildingBlocks.Application.Persistence;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.BuildingBlocks.Infrastructure.Persistence;
 using StockFlow.SharedKernel.Domain;
 
@@ -12,7 +13,8 @@ public static class BuildingBlocksServiceCollectionExtensions
 {
     /// <summary>
     /// Registers what every module relies on: the per-request database session, the unit of
-    /// work, the clock (F3) and the store settings. Hosts call this once, before adding modules.
+    /// work and the outbox it writes to, the clock (F3) and the store settings. Hosts call this
+    /// once, before adding modules.
     /// </summary>
     public static IServiceCollection AddStockFlowBuildingBlocks(
         this IServiceCollection services,
@@ -25,6 +27,8 @@ public static class BuildingBlocksServiceCollectionExtensions
         services.AddSingleton(new StoreSettings(new Currency(currencyCode)));
         services.AddScoped(_ => new DatabaseSession(connectionString));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddModuleDbContext<OutboxDbContext>(OutboxDbContext.Schema);
+        services.AddScoped<OutboxWriter>();
         services.AddSingleton<UseCaseRunner>();
         return services;
     }

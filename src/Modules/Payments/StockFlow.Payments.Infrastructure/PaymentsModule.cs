@@ -1,10 +1,12 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using StockFlow.BuildingBlocks.Infrastructure;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.Payments.Application.Abstractions;
 using StockFlow.Payments.Application.Pay;
 using StockFlow.Payments.Application.Queries;
 using StockFlow.Payments.Infrastructure.Gateway;
+using StockFlow.Payments.Infrastructure.IntegrationEvents;
 using StockFlow.Payments.Infrastructure.Persistence;
 using StockFlow.Payments.Infrastructure.Queries;
 
@@ -20,6 +22,9 @@ public static class PaymentsModule
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<IPaymentsReadStore, PaymentsReadStore>();
+
+        // What other modules hear about, through the outbox (OB2).
+        services.AddSingleton<IIntegrationEventMapper, PaymentsIntegrationEventMapper>();
 
         // The simulation (P2). A real provider would be registered here instead.
         services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();

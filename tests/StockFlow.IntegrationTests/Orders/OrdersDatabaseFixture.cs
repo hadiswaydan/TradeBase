@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using StockFlow.BuildingBlocks.Infrastructure;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.Catalog.Application.Categories;
 using StockFlow.Catalog.Application.Products;
 using StockFlow.Catalog.Infrastructure;
@@ -18,7 +19,8 @@ namespace StockFlow.IntegrationTests.Orders;
 
 /// <summary>
 /// A throwaway database with Catalog, Inventory and Orders: checkout needs all three. Three
-/// modules, three schemas, one connection and one transaction per scope (F5).
+/// modules, three schemas, one connection and one transaction per scope (F5). Plus the outbox,
+/// which placing an order writes to (OB2).
 /// </summary>
 public sealed class OrdersDatabaseFixture : IAsyncLifetime
 {
@@ -47,6 +49,7 @@ public sealed class OrdersDatabaseFixture : IAsyncLifetime
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
         await using var scope = _services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<OutboxDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<InventoryDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().Database.MigrateAsync();

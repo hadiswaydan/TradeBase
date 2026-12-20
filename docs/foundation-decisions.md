@@ -136,6 +136,11 @@ How much shared machinery is that, and where do events go?
   domain event to an **integration event** defined in its Contracts project, and *that* is what
   the outbox stores. Internal names can change without breaking other modules.
 
+**As implemented (with the outbox):** see [outbox.md](outbox.md). The unit of work collects
+the domain events of every aggregate it saves, each module's mapper turns the ones other
+modules should hear about into integration events, and those are written to one outbox table
+in the same transaction. The Worker delivers them.
+
 **Related, for later: no mediator library.** Use cases are plain classes injected and called
 directly. This keeps the call path visible. (MediatR, the common choice, also moved to a
 commercial license in 2025.)
@@ -201,6 +206,6 @@ Accepting a checkout quote, with F1–F5 applied:
 3. The use case reads `now` from `TimeProvider` once (F3) and creates an `OrderId` in code (F2).
 4. Inventory's ReserveStock returns success or `Inventory.InsufficientStock` as a **result**
    (F1). On insufficient stock, a refreshed quote is returned and nothing is committed.
-5. The order records `OrderCreated` (F4); infrastructure maps it to an integration event in the
+5. The order records `OrderPlaced` (F4); infrastructure maps it to an integration event in the
    outbox.
 6. One commit (F5). A concurrency conflict → new scope, retry from step 2.

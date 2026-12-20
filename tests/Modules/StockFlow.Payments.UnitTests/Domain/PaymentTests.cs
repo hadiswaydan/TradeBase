@@ -41,6 +41,28 @@ public sealed class PaymentTests
     }
 
     [Fact]
+    public void A_successful_attempt_raises_PaymentSucceeded_for_the_outbox()
+    {
+        var payment = NewPayment();
+        var later = Now.AddMinutes(2);
+
+        payment.RecordSucceededAttempt(new IdempotencyKey("key-1"), later);
+
+        var succeeded = Assert.IsType<PaymentSucceeded>(Assert.Single(payment.DomainEvents));
+        Assert.Equal(new PaymentSucceeded(payment.Id, payment.OrderId, payment.CustomerId, Eur(100m), later), succeeded);
+    }
+
+    [Fact]
+    public void A_failed_attempt_raises_nothing()
+    {
+        var payment = NewPayment();
+
+        payment.RecordFailedAttempt(new IdempotencyKey("key-1"), "The card was declined.", Now);
+
+        Assert.Empty(payment.DomainEvents);
+    }
+
+    [Fact]
     public void A_failed_attempt_keeps_the_payment_pending_so_the_customer_can_try_again()
     {
         var payment = NewPayment();

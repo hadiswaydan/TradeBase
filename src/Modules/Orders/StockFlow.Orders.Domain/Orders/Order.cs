@@ -94,7 +94,8 @@ public sealed class Order : AggregateRoot<OrderId>
 
     /// <summary>
     /// Places a new order in <see cref="OrderStatus.PendingPayment"/>. The ID is created here
-    /// (F2), so the use case can reserve stock under it before anything is saved.
+    /// (F2), so the use case can reserve stock under it before anything is saved. Raises
+    /// <see cref="OrderPlaced"/>.
     /// </summary>
     /// <param name="lines">The accepted quantities, all greater than zero (spec 1.3.7).</param>
     public static Order Place(
@@ -132,7 +133,9 @@ public sealed class Order : AggregateRoot<OrderId>
             .ToList();
         var total = new Money(items.Sum(item => item.LineTotal.Amount), currency);
 
-        return new Order(OrderId.New(), customerId, warehouseId, quoteId, items, total, now, OrderActors.User(placedBy));
+        var order = new Order(OrderId.New(), customerId, warehouseId, quoteId, items, total, now, OrderActors.User(placedBy));
+        order.Raise(new OrderPlaced(order.Id, customerId, total, now));
+        return order;
     }
 
     /// <summary>

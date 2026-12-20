@@ -130,10 +130,11 @@ of parcels to pick, while the customer already sees Processing. Picking and pack
 detail the order never sees.
 
 **FU2. The work queue comes from Orders.** "Which orders are paid and waiting?" is a question
-about order status, which Orders owns. Without an outbox there is no event to build a local copy
-from, so Orders' contract gained `ListOrdersAwaitingShipmentAsync`. Creating a shipment moves the
-order to Processing in the same commit, so it leaves the queue at once. When events exist, a
-local queue fed by `OrderConfirmed` would remove this call.
+about order status, which Orders owns. When this was built there was no outbox to build a local
+copy from, so Orders' contract gained `ListOrdersAwaitingShipmentAsync`. Creating a shipment
+moves the order to Processing in the same commit, so it leaves the queue at once. The outbox
+exists now: a local queue fed by an order-confirmed event would remove this call, at the cost
+of a queue that lags a few seconds behind payments.
 
 **FU3. The shipment copies what it needs from the order.** Items (order item, product,
 quantity), customer and warehouse are copied at creation, so a picking list or "is this my
@@ -173,7 +174,8 @@ WarehouseStaff policy (which accepts administrators). Customers get
   recorded in the order's history (O7), and the one who ships it on the stock movements. Picking
   and packing change only the shipment, which doesn't record who did them.
 - **Paging.** Lists return at most 100 rows.
-- **Events.** No `OrderShipped` message for Notifications until the outbox exists.
+- **Events.** Shipping writes `ShipmentShippedIntegrationEvent` to the outbox
+  ([outbox.md](../outbox.md)). Creating and delivering a shipment raise no event yet.
 
 ---
 

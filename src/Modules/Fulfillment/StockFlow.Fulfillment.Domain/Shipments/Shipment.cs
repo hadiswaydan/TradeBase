@@ -106,6 +106,7 @@ public sealed class Shipment : AggregateRoot<ShipmentId>
     /// <summary>
     /// Handed to the carrier. Only a packed shipment can ship, and only once: unlike the other
     /// steps, a repeat is refused, because shipping also takes the stock out of the warehouse (FU4).
+    /// Raises <see cref="ShipmentShipped"/>.
     /// </summary>
     public Result Ship(TrackingNumber trackingNumber, DateTimeOffset now)
     {
@@ -119,6 +120,7 @@ public sealed class Shipment : AggregateRoot<ShipmentId>
         Status = ShipmentStatus.Shipped;
         TrackingNumber = trackingNumber;
         ShippedAt = now;
+        Raise(new ShipmentShipped(Id, OrderId, CustomerId, trackingNumber, now));
         return Result.Success();
     }
 

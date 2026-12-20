@@ -1,12 +1,14 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using StockFlow.BuildingBlocks.Infrastructure;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.Orders.Application.Abstractions;
 using StockFlow.Orders.Application.Checkout;
 using StockFlow.Orders.Application.Orders;
 using StockFlow.Orders.Application.Queries;
 using StockFlow.Orders.Contracts;
 using StockFlow.Orders.Infrastructure.Contracts;
+using StockFlow.Orders.Infrastructure.IntegrationEvents;
 using StockFlow.Orders.Infrastructure.Persistence;
 using StockFlow.Orders.Infrastructure.Queries;
 
@@ -26,6 +28,9 @@ public static class OrdersModule
         services.AddScoped<IQuoteRepository, QuoteRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrdersReadStore, OrdersReadStore>();
+
+        // What other modules hear about, through the outbox (OB2).
+        services.AddSingleton<IIntegrationEventMapper, OrdersIntegrationEventMapper>();
 
         // The public contract Payments and Fulfillment call.
         services.AddScoped<IOrderService, OrderService>();

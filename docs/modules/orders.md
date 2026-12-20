@@ -270,10 +270,9 @@ dotnet ef database update --project src/Modules/Orders/StockFlow.Orders.Infrastr
 
 ## 10. Not done yet (known gaps)
 
-- **Outbox.** Spec section 5 puts an `OrderCreated` outbox message in the checkout transaction.
-  No outbox exists yet, and nothing would consume the message, so the order raises no domain
-  events for now (as in Catalog, F4). It needs a `BuildingBlocks` outbox table written during
-  `UnitOfWork.CommitAsync`, and a Worker dispatcher.
+- **Events.** Spec section 5 puts an `OrderCreated` outbox message in the checkout transaction:
+  built as `OrderPlacedIntegrationEvent` ([outbox.md](../outbox.md)). Confirming, cancelling,
+  expiring and the fulfillment steps raise no event yet; they will when a handler needs one.
 - **Readable order numbers** (`SF-2026-000123`, F2): not needed by any use case yet.
 
 ---

@@ -8,8 +8,9 @@ reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 > reservation in one transaction), simulated payments that confirm the order, shipments from
 > picking to delivery, the Worker job that expires unpaid orders, and sign-in with ASP.NET Core
 > Identity and JWT access tokens. Shared persistence (unit of work, retry in a fresh scope, F5)
-> exists, and an HTTP API exposes all six modules ([docs/api.md](docs/api.md)). No outbox yet;
-> Notifications is still empty.
+> exists, and an HTTP API exposes all six modules ([docs/api.md](docs/api.md)). A transactional
+> outbox carries integration events to the Worker ([docs/outbox.md](docs/outbox.md));
+> Notifications, their first consumer, is still empty.
 
 ---
 
@@ -98,6 +99,9 @@ Two more keep those rules honest:
 - The cross-module references are exactly the list in section 3. A new one fails the test on
   purpose: add it to the test and to section 3, with the use case that needs it.
 
+For events ([docs/outbox.md](docs/outbox.md)): domain events live in a Domain project,
+integration events in a Contracts project, and integration events hold only plain values.
+
 The tests read the **compiled** assemblies, with plain reflection (no library). The compiler
 records a reference only when code uses a type from it, so a rule fails the moment code crosses
 a boundary, even through a project it reaches indirectly. A test also checks that every
@@ -132,14 +136,14 @@ map its own entities, and rule 3 keeps other modules' entities out of reach.
 | [docs/modules/payments.md](docs/modules/payments.md) | Payments module: payments, attempts, idempotency, the simulated provider; decisions P1–P5, known gaps |
 | [docs/modules/fulfillment.md](docs/modules/fulfillment.md) | Fulfillment module: shipments from the work queue to delivery; decisions FU1–FU5, known gaps |
 | [docs/api.md](docs/api.md) | HTTP API: endpoints, who may call them, error responses; decisions A1–A5, known gaps |
+| [docs/outbox.md](docs/outbox.md) | Transactional outbox: integration events, how they're written and delivered; decisions OB1–OB6, known gaps |
 
 ## 7. Next steps (from the spec, section 9)
 
 1. ~~Catalog module~~, ~~Inventory module~~, ~~Orders module with checkout~~, ~~Identity
    module~~, ~~HTTP endpoints~~, ~~Payments module~~ and ~~Fulfillment module~~: done.
 2. ~~Architecture tests~~: done (section 4).
-3. Transactional outbox: write integration events in the same commit, dispatch from the Worker
-   (spec section 5; Orders design, section 10).
+3. ~~Transactional outbox~~: done ([docs/outbox.md](docs/outbox.md)).
 4. Notifications module, fed by the outbox: order placed, payment received, order shipped.
 
 ## 8. Running the API locally

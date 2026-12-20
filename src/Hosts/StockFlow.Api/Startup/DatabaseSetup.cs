@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StockFlow.BuildingBlocks.Infrastructure;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.Catalog.Infrastructure.Persistence;
 using StockFlow.Identity.Application.Abstractions;
 using StockFlow.Identity.Application.Employees;
@@ -42,12 +43,13 @@ public static class DatabaseSetup
     }
 
     /// <summary>
-    /// Applies every module's migrations. Each module keeps its own migration history in its
-    /// own schema, so the order doesn't matter; it follows the dependency order to read well.
+    /// Applies every module's migrations, and the outbox's. Each keeps its own migration history
+    /// in its own schema, so the order doesn't matter; it follows the dependency order to read well.
     /// </summary>
     private static async Task MigrateAsync(IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<OutboxDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<InventoryDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().Database.MigrateAsync();

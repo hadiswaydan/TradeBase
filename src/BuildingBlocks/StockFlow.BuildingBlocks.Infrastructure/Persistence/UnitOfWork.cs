@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using StockFlow.BuildingBlocks.Application.Persistence;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 
 namespace StockFlow.BuildingBlocks.Infrastructure.Persistence;
 
@@ -23,8 +24,13 @@ namespace StockFlow.BuildingBlocks.Infrastructure.Persistence;
 /// transaction could fail on the second, leaving the first context believing its rows exist.
 /// So every context saves without accepting, and changes are accepted only after the commit.
 /// </para>
+/// <para>
+/// <b>Events go out with the changes.</b> Before saving, the aggregates' domain events become
+/// outbox messages (OB2). The outbox is one more context on the same connection, so the
+/// messages are committed or rolled back together with the changes they describe.
+/// </para>
 /// </remarks>
-internal sealed partial class UnitOfWork(DatabaseSession session) : IUnitOfWork
+internal sealed partial class UnitOfWork(DatabaseSession session, OutboxWriter outbox) : IUnitOfWork
 {
     // SQL Server error numbers for "duplicate key": 2601 is a unique index, 2627 a unique constraint.
     private const int DuplicateKeyInUniqueIndex = 2601;
@@ -35,6 +41,8 @@ internal sealed partial class UnitOfWork(DatabaseSession session) : IUnitOfWork
 
     public async Task CommitAsync(CancellationToken cancellationToken)
     {
+        outbox.StageEvents(session.Contexts);
+
         var connection = session.Connection;
         var openedHere = connection.State != ConnectionState.Open;
         if (openedHere)

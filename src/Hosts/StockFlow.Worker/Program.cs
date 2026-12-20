@@ -1,4 +1,5 @@
 using StockFlow.BuildingBlocks.Infrastructure;
+using StockFlow.BuildingBlocks.Infrastructure.Outbox;
 using StockFlow.Catalog.Infrastructure;
 using StockFlow.Inventory.Infrastructure;
 using StockFlow.Orders.Infrastructure;
@@ -20,6 +21,11 @@ builder.Services.AddOrdersModule();
 
 // D3: the payment deadline is enforced here.
 builder.Services.AddHostedService<ExpireOverdueOrdersJob>();
+
+// OB3: integration events are delivered here, after their commit. A module whose handlers
+// should receive them must be added above.
+builder.Services.AddSingleton<OutboxDispatcher>();
+builder.Services.AddHostedService<DispatchOutboxJob>();
 
 var host = builder.Build();
 host.Run();
