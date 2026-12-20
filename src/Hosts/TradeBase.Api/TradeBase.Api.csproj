@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Local secrets (the JWT signing key) live outside the repository, keyed by this ID. -->
+    <!-- Still the project's old name: changing it would lose the user secrets already stored under it. -->
+    <UserSecretsId>stockflow-api-6b1f3c2e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\TradeBase.BuildingBlocks.Infrastructure\TradeBase.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\TradeBase.Catalog.Infrastructure\TradeBase.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Inventory\TradeBase.Inventory.Infrastructure\TradeBase.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Orders\TradeBase.Orders.Infrastructure\TradeBase.Orders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Payments\TradeBase.Payments.Infrastructure\TradeBase.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Fulfillment\TradeBase.Fulfillment.Infrastructure\TradeBase.Fulfillment.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\TradeBase.Identity.Infrastructure\TradeBase.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\TradeBase.Notifications.Infrastructure\TradeBase.Notifications.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

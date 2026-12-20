@@ -154,10 +154,10 @@ WarehouseStaff policy (which accepts administrators). Customers get
 
 ## 8. Tests
 
-- **Unit tests** (`StockFlow.Fulfillment.UnitTests`, 33): the aggregate's rules and tracking
+- **Unit tests** (`TradeBase.Fulfillment.UnitTests`, 33): the aggregate's rules and tracking
   numbers, and every use case with in-memory fakes (Orders and Inventory through their
   contracts, following the same state rules).
-- **API tests** (`StockFlow.IntegrationTests/Api/FulfillmentApiTests`, 7): the whole path from a
+- **API tests** (`TradeBase.IntegrationTests/Api/FulfillmentApiTests`, 7): the whole path from a
   paid order to delivered against the real database, the stock afterwards, both races, and who
   may do what.
 

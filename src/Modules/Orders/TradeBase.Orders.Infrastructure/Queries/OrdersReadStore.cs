@@ -1,0 +1,116 @@
+using Microsoft.EntityFrameworkCore;
+using TradeBase.BuildingBlocks.Application.Queries;
+using TradeBase.Orders.Application.Abstractions;
+using TradeBase.Orders.Application.Checkout;
+using TradeBase.Orders.Domain.Orders;
+using TradeBase.Orders.Domain.Quotes;
+using TradeBase.Orders.Infrastructure.Persistence;
+using TradeBase.SharedKernel.Ids;
+
+namespace TradeBase.Orders.Infrastructure.Queries;
+
+/// <summary>No tracking, flat records. Never used to change data.</summary>
+internal sealed class OrdersReadStore(OrdersDbContext db) : IOrdersReadStore
+{
+    public async Task<QuoteDetails?> GetQuoteAsync(Guid quoteId, CancellationToken cancellationToken)
+    {
+        if (quoteId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var quote = await db.Quotes
+            .AsNoTracking()
+            .Include(quote => quote.Lines)
+            .FirstOrDefaultAsync(quote => quote.Id == new QuoteId(quoteId), cancellationToken);
+        return quote?.ToDetails();
+    }
+
+    public async Task<OrderDetails?> GetOrderAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        if (orderId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var order = await db.Orders
+            .AsNoTracking()
+            .Include(order => order.Items)
+            .FirstOrDefaultAsync(order => order.Id == new OrderId(orderId), cancellationToken);
+        if (order is null)
+        {
+            return null;
+        }
+
+        var items = order.Items
+            .Select(item => new OrderItemDetails(
+                item.Id.Value,
+                item.ProductId.Value,
+                item.Sku,
+                item.ProductName,
+                item.UnitPrice.Amount,
+                item.Quantity,
+                item.LineTotal.Amount))
+            .ToList();
+
+        var history = order.History
+            .OrderBy(change => change.ChangedAt)
+            .Select(change => new OrderHistoryEntry(change.From?.ToString(), change.To.ToString(), change.ChangedAt, change.ChangedBy))
+            .ToList();
+
+        return new OrderDetails(
+            order.Id.Value,
+            order.CustomerId.Value,
+            order.WarehouseId.Value,
+            order.QuoteId.Value,
+            order.Status.ToString(),
+            order.Total.Amount,
+            order.Total.Currency.Code,
+            order.CreatedAt,
+            order.PaymentDeadline,
+            items,
+            history);
+    }
+
+    public async Task<PagedResult<OrderSummary>> ListCustomerOrdersAsync(
+        Guid customerId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        var customer = new CustomerId(customerId);
+        var mine = db.Orders.AsNoTracking().Where(order => order.CustomerId == customer);
+
+        var totalCount = await mine.CountAsync(cancellationToken);
+        var orders = await mine
+            .Include(order => order.Items)
+            .OrderByDescending(order => order.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var items = orders
+            .Select(order => new OrderSummary(
+                order.Id.Value,
+                order.Status.ToString(),
+                order.Total.Amount,
+                order.Total.Currency.Code,
+                order.Items.Count,
+                order.CreatedAt,
+                order.PaymentDeadline))
+            .ToList();
+        return new PagedResult<OrderSummary>(items, page, pageSize, totalCount);
+    }
+
+    public async Task<IReadOnlyList<Guid>> ListOverdueOrderIdsAsync(DateTimeOffset now, int max, CancellationToken cancellationToken)
+    {
+        var ids = await db.Orders
+            .AsNoTracking()
+            .Where(order => order.Status == OrderStatus.PendingPayment && order.PaymentDeadline < now)
+            .OrderBy(order => order.PaymentDeadline)
+            .Take(max)
+            .Select(order => order.Id)
+            .ToListAsync(cancellationToken);
+        return ids.Select(id => id.Value).ToList();
+    }
+}

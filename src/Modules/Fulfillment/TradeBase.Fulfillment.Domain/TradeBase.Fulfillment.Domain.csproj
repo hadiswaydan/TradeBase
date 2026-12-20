@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\TradeBase.SharedKernel\TradeBase.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

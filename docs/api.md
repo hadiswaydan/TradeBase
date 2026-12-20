@@ -1,13 +1,13 @@
 # HTTP API
 
 Status: **built** for every module, with end-to-end tests
-(`tests/StockFlow.IntegrationTests/Api`). Written after the code, so it describes what exists.
+(`tests/TradeBase.IntegrationTests/Api`). Written after the code, so it describes what exists.
 
 ---
 
 ## 1. What the API host does, and what it doesn't
 
-The API host (`src/Hosts/StockFlow.Api`) is the **composition root** plus a thin HTTP layer.
+The API host (`src/Hosts/TradeBase.Api`) is the **composition root** plus a thin HTTP layer.
 Every controller action does exactly three things:
 
 1. Read the request: route values, query string, body, and **who is calling** (from the token).
@@ -169,7 +169,7 @@ orders (the Worker).
 
 ## 4. Trying it
 
-`src/Hosts/StockFlow.Api/StockFlow.Api.http` walks through the whole flow: the administrator
+`src/Hosts/TradeBase.Api/TradeBase.Api.http` walks through the whole flow: the administrator
 sets up a product and a warehouse with stock, a customer registers, gets a quote, orders and
 pays (once declined, then successfully), and the administrator ships and delivers it.
 Visual Studio, Rider and VS Code (REST Client) can run it; each request reuses the token and

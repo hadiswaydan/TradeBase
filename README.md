@@ -1,4 +1,4 @@
-# StockFlow
+# TradeBase
 
 Multi-warehouse B2B ordering platform: partial availability at checkout, immediate inventory
 reservation, simulated payments. Built as a **modular monolith** on .NET 10.
@@ -18,31 +18,31 @@ reservation, simulated payments. Built as a **modular monolith** on .NET 10.
 ## 1. Folder layout
 
 ```
-StockFlow/
+TradeBase/
 ├── global.json                  Pins the .NET SDK (10.0.x) so everyone builds with the same one
 ├── Directory.Build.props        Settings applied to EVERY project (net10.0, nullable, warnings-as-errors)
 ├── Directory.Packages.props     Central Package Management: every NuGet version lives here, once
-├── StockFlow.slnx               Solution file (new XML format)
+├── TradeBase.slnx               Solution file (new XML format)
 ├── src/
 │   ├── Hosts/
-│   │   ├── StockFlow.Api                  ASP.NET Core Web API (controllers, auth, middleware)
-│   │   └── StockFlow.Worker               Background worker (outbox processing, order expiration)
+│   │   ├── TradeBase.Api                  ASP.NET Core Web API (controllers, auth, middleware)
+│   │   └── TradeBase.Worker               Background worker (outbox processing, order expiration)
 │   ├── BuildingBlocks/
-│   │   ├── StockFlow.SharedKernel         Tiny domain primitives shared by all modules
-│   │   ├── StockFlow.BuildingBlocks.Application     Cross-cutting application abstractions
-│   │   └── StockFlow.BuildingBlocks.Infrastructure  Shared technical plumbing
+│   │   ├── TradeBase.SharedKernel         Tiny domain primitives shared by all modules
+│   │   ├── TradeBase.BuildingBlocks.Application     Cross-cutting application abstractions
+│   │   └── TradeBase.BuildingBlocks.Infrastructure  Shared technical plumbing
 │   └── Modules/
 │       ├── Catalog/        ┐
 │       ├── Inventory/      │  each module has the same four projects:
-│       ├── Orders/         │    StockFlow.<Module>.Domain
-│       ├── Payments/       │    StockFlow.<Module>.Application
-│       ├── Fulfillment/    │    StockFlow.<Module>.Infrastructure
-│       ├── Identity/       │    StockFlow.<Module>.Contracts
+│       ├── Orders/         │    TradeBase.<Module>.Domain
+│       ├── Payments/       │    TradeBase.<Module>.Application
+│       ├── Fulfillment/    │    TradeBase.<Module>.Infrastructure
+│       ├── Identity/       │    TradeBase.<Module>.Contracts
 │       └── Notifications/  ┘
 └── tests/
-    ├── Modules/StockFlow.<Module>.UnitTests   every module
-    ├── StockFlow.IntegrationTests             Real API + real SQL Server
-    └── StockFlow.ArchitectureTests            Enforces the dependency rules below
+    ├── Modules/TradeBase.<Module>.UnitTests   every module
+    ├── TradeBase.IntegrationTests             Real API + real SQL Server
+    └── TradeBase.ArchitectureTests            Enforces the dependency rules below
 ```
 
 ## 2. The four projects inside a module
@@ -110,7 +110,7 @@ integration events in a Contracts project, and integration events hold only plai
 The tests read the **compiled** assemblies, with plain reflection (no library). The compiler
 records a reference only when code uses a type from it, so a rule fails the moment code crosses
 a boundary, even through a project it reaches indirectly. A test also checks that every
-StockFlow assembly in the build is on the list the rules check, so a new module can't slip
+TradeBase assembly in the build is on the list the rules check, so a new module can't slip
 past them.
 
 D8 (no foreign keys across modules) needs no test of its own: each module's `DbContext` can only
@@ -158,30 +158,30 @@ The API needs a JWT signing key, which is a secret and so is not in any committe
 once per machine:
 
 ```powershell
-dotnet user-secrets set "Identity:Jwt:SigningKey" "<at least 32 random characters>" --project src/Hosts/StockFlow.Api
+dotnet user-secrets set "Identity:Jwt:SigningKey" "<at least 32 random characters>" --project src/Hosts/TradeBase.Api
 ```
 
 Only an administrator can create employees, so the API creates the first one at startup from
 three more secrets ([API, A5](docs/api.md#2-decisions)). The password needs 12 characters or more:
 
 ```powershell
-dotnet user-secrets set "Identity:FirstAdministrator:Email" "admin@stockflow.local" --project src/Hosts/StockFlow.Api
+dotnet user-secrets set "Identity:FirstAdministrator:Email" "admin@tradebase.local" --project src/Hosts/TradeBase.Api
 ```
 
 ```powershell
-dotnet user-secrets set "Identity:FirstAdministrator:Password" "<a local password, 12+ characters>" --project src/Hosts/StockFlow.Api
+dotnet user-secrets set "Identity:FirstAdministrator:Password" "<a local password, 12+ characters>" --project src/Hosts/TradeBase.Api
 ```
 
 ```powershell
-dotnet user-secrets set "Identity:FirstAdministrator:FullName" "Local Administrator" --project src/Hosts/StockFlow.Api
+dotnet user-secrets set "Identity:FirstAdministrator:FullName" "Local Administrator" --project src/Hosts/TradeBase.Api
 ```
 
 Then start it. In Development the API creates the LocalDB database and applies every module's
 migrations itself:
 
 ```powershell
-dotnet run --project src/Hosts/StockFlow.Api
+dotnet run --project src/Hosts/TradeBase.Api
 ```
 
-`src/Hosts/StockFlow.Api/StockFlow.Api.http` then walks through the whole checkout, request by
+`src/Hosts/TradeBase.Api/TradeBase.Api.http` then walks through the whole checkout, request by
 request. Put the administrator password you chose in its `@adminPassword` line.

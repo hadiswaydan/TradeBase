@@ -157,10 +157,10 @@ usual 400 validation answer.
 
 ## 8. Tests
 
-- **Unit tests** (`StockFlow.Payments.UnitTests`, 29): the aggregate's rules, and every path of
+- **Unit tests** (`TradeBase.Payments.UnitTests`, 29): the aggregate's rules, and every path of
   `PayOrderHandler` with in-memory fakes (Orders through its contract, a gateway that answers
   what the test says, a clock the test moves).
-- **API tests** (`StockFlow.IntegrationTests/Api/PaymentApiTests`, 9): the real database and
+- **API tests** (`TradeBase.IntegrationTests/Api/PaymentApiTests`, 9): the real database and
   indexes, including two copies of one request at the same moment.
 
 ---

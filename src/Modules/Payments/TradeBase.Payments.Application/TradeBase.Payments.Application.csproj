@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TradeBase.Payments.Domain\TradeBase.Payments.Domain.csproj" />
+    <ProjectReference Include="..\TradeBase.Payments.Contracts\TradeBase.Payments.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\TradeBase.BuildingBlocks.Application\TradeBase.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\Orders\TradeBase.Orders.Contracts\TradeBase.Orders.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

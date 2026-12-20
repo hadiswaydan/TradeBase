@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\StockFlow.Identity.Domain\StockFlow.Identity.Domain.csproj" />
-    <ProjectReference Include="..\StockFlow.Identity.Contracts\StockFlow.Identity.Contracts.csproj" />
-    <ProjectReference Include="..\..\..\BuildingBlocks\StockFlow.BuildingBlocks.Application\StockFlow.BuildingBlocks.Application.csproj" />
-  </ItemGroup>
-
-</Project>

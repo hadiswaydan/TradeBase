@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <!-- Still the project's old name: changing it would lose the user secrets already stored under it. -->
+    <UserSecretsId>dotnet-StockFlow.Worker-45d4673b-501e-4ea3-a408-90900d0ce445</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\TradeBase.BuildingBlocks.Infrastructure\TradeBase.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\TradeBase.Catalog.Infrastructure\TradeBase.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Inventory\TradeBase.Inventory.Infrastructure\TradeBase.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Orders\TradeBase.Orders.Infrastructure\TradeBase.Orders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Payments\TradeBase.Payments.Infrastructure\TradeBase.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Fulfillment\TradeBase.Fulfillment.Infrastructure\TradeBase.Fulfillment.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\TradeBase.Identity.Infrastructure\TradeBase.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\TradeBase.Notifications.Infrastructure\TradeBase.Notifications.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TradeBase.Identity.Domain\TradeBase.Identity.Domain.csproj" />
+    <ProjectReference Include="..\TradeBase.Identity.Contracts\TradeBase.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\TradeBase.BuildingBlocks.Application\TradeBase.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+
+</Project>

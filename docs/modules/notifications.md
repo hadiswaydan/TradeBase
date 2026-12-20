@@ -47,7 +47,7 @@ Each handler does the same three things, through `CustomerNotifier`:
 1. **Find who to write to.** Ask Identity for the customer's name and the emails of its users.
    An unknown customer is a bug: the handler throws, and the outbox records it and retries.
 2. **Choose the words.** `NotificationTexts` builds the subject and plain-text body from the
-   event's own values. Every email StockFlow sends is in that one file (N5).
+   event's own values. Every email TradeBase sends is in that one file (N5).
 3. **Send each person the email once.** For each address: if a notification of this kind, about
    this thing, to this address exists, skip it. Otherwise send it, then record it.
 
@@ -81,7 +81,7 @@ One table, `notifications.Notifications`.
 
 No foreign keys to other modules' tables (D8). Migrations:
 ```
-dotnet ef migrations add <Name> --project src/Modules/Notifications/StockFlow.Notifications.Infrastructure --output-dir Persistence/Migrations
+dotnet ef migrations add <Name> --project src/Modules/Notifications/TradeBase.Notifications.Infrastructure --output-dir Persistence/Migrations
 ```
 
 ---

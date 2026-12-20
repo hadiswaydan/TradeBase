@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TradeBase.Notifications.Domain\TradeBase.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\TradeBase.Notifications.Contracts\TradeBase.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\TradeBase.BuildingBlocks.Application\TradeBase.BuildingBlocks.Application.csproj" />
+    <!-- The events it reacts to (N1), and who to write to (N3). Contracts only (README rule 3). -->
+    <ProjectReference Include="..\..\Orders\TradeBase.Orders.Contracts\TradeBase.Orders.Contracts.csproj" />
+    <ProjectReference Include="..\..\Payments\TradeBase.Payments.Contracts\TradeBase.Payments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Fulfillment\TradeBase.Fulfillment.Contracts\TradeBase.Fulfillment.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\TradeBase.Identity.Contracts\TradeBase.Identity.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

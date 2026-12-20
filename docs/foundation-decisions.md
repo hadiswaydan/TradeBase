@@ -70,7 +70,7 @@ Where the domain owns a format rule, it exposes it for validators to reuse
   compile error. Cross-module ones live in SharedKernel (D7).
 - **Caveat to know and be able to explain:** SQL Server sorts `uniqueidentifier` values by their
   *last* bytes first, so version 7 GUIDs are not perfectly sequential in SQL Server indexes. At
-  StockFlow's scale this fragmentation doesn't matter. If it ever does, the generator can be
+  TradeBase's scale this fragmentation doesn't matter. If it ever does, the generator can be
   swapped in one place.
 
 **Related, for later.** Customers will want a readable order number (`SF-2026-000123`). That is a

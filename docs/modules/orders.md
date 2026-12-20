@@ -208,13 +208,13 @@ simple values, so they stay owned and load automatically.
 
 ## 8. Module decisions
 
-**O1. StockFlow chooses the warehouse, not the customer.** Spec 1.3.1 says checkout "starts
+**O1. TradeBase chooses the warehouse, not the customer.** Spec 1.3.1 says checkout "starts
 with a warehouse selection"; section 2 defines the algorithm, so the system runs it. A customer
 never picks one.
 
 **O2. A price change also supersedes the quote.** The spec says quotes protect against price
 changes, but not which way. Chosen: accepting re-checks prices, and any change produces a
-refreshed quote. The customer never pays a price they didn't see, and StockFlow never sells
+refreshed quote. The customer never pays a price they didn't see, and TradeBase never sells
 below today's price. The alternative (honor the quoted price for 5 minutes) is defensible too.
 It would be a one-line change in `StillHolds`.
 
@@ -246,12 +246,12 @@ so both kinds fit. (Before Identity existed, the module that acted was recorded 
 
 ## 9. Tests
 
-- `tests/Modules/StockFlow.Orders.UnitTests`, 46 tests:
+- `tests/Modules/TradeBase.Orders.UnitTests`, 46 tests:
   - `Domain/`: warehouse selection (including the spec's $400 vs $900 example), quote
     lifecycle, every order transition.
   - `Application/`: handlers over in-memory fakes. Catalog and Inventory are faked *through
     their contracts*, exactly as Orders sees them.
-- `tests/StockFlow.IntegrationTests/Orders`, 8 tests against LocalDB with all three modules'
+- `tests/TradeBase.IntegrationTests/Orders`, 8 tests against LocalDB with all three modules'
   migrations:
   - a full checkout committing order and reservation together;
   - the spec's stale-quote exercise;
@@ -262,8 +262,8 @@ so both kinds fit. (Before Identity existed, the module that acted was recorded 
   - the customer's order list.
 
 ```powershell
-dotnet ef migrations add <Name> --project src/Modules/Orders/StockFlow.Orders.Infrastructure --output-dir Persistence/Migrations
-dotnet ef database update --project src/Modules/Orders/StockFlow.Orders.Infrastructure
+dotnet ef migrations add <Name> --project src/Modules/Orders/TradeBase.Orders.Infrastructure --output-dir Persistence/Migrations
+dotnet ef database update --project src/Modules/Orders/TradeBase.Orders.Infrastructure
 ```
 
 ---

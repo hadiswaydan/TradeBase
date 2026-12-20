@@ -32,7 +32,7 @@ ID, role, and for customers the `CustomerId` that Orders already stores.
 |---|---|
 | **User** | A person who signs in. Email, password hash, lockout state, one role. Stored by ASP.NET Core Identity as `ApplicationUser`. |
 | **Customer account** | A business (spec 3.6). Its ID is the `CustomerId` on quotes and orders. Has users; today exactly one. |
-| **Employee profile** | A StockFlow employee's name and whether they still work here. Same ID as their user. |
+| **Employee profile** | A TradeBase employee's name and whether they still work here. Same ID as their user. |
 | **Role** | `Customer`, `WarehouseStaff` or `Administrator`. Exactly one per user. |
 | **Access token** | A signed JWT the client sends as `Authorization: Bearer …`. Valid for 60 minutes. |
 | **Lockout** | After 5 wrong passwords in a row, the user is refused for 15 minutes, even with the right password. |
@@ -138,7 +138,7 @@ three policies: `Customer`, `WarehouseStaff` (administrators included), `Adminis
 API refuses to start without it. Locally:
 
 ```powershell
-dotnet user-secrets set "Identity:Jwt:SigningKey" "<at least 32 random characters>" --project src/Hosts/StockFlow.Api
+dotnet user-secrets set "Identity:Jwt:SigningKey" "<at least 32 random characters>" --project src/Hosts/TradeBase.Api
 ```
 
 **For other modules: `ICustomerDirectory`.** `GetContactAsync(customerId)` answers with the
@@ -168,8 +168,8 @@ No row versions: no Identity rule depends on what was read before writing. Ident
 unit of work turns a mismatch into a retry (F5).
 
 ```powershell
-dotnet ef migrations add <Name> --project src/Modules/Identity/StockFlow.Identity.Infrastructure --output-dir Persistence/Migrations
-dotnet ef database update --project src/Modules/Identity/StockFlow.Identity.Infrastructure
+dotnet ef migrations add <Name> --project src/Modules/Identity/TradeBase.Identity.Infrastructure --output-dir Persistence/Migrations
+dotnet ef database update --project src/Modules/Identity/TradeBase.Identity.Infrastructure
 ```
 
 ---
@@ -230,11 +230,11 @@ know why they can't sign in.
 
 ## 8. Tests
 
-- `tests/Modules/StockFlow.Identity.UnitTests`, 35 tests:
+- `tests/Modules/TradeBase.Identity.UnitTests`, 35 tests:
   - `Domain/`: customer account and employee profile rules, idempotent status changes.
   - `Application/`: every handler over fakes, including the sign-in order of checks (ID8)
     and that a failed sign-in is still committed (ID7).
-- `tests/StockFlow.IntegrationTests/Identity`, 10 tests against LocalDB with real ASP.NET Core
+- `tests/TradeBase.IntegrationTests/Identity`, 10 tests against LocalDB with real ASP.NET Core
   Identity:
   - register, sign in, and validate the token with the API's own validation settings;
   - a rejected password and a duplicate email save **no** customer account (ID5);

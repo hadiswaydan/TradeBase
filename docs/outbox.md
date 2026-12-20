@@ -87,7 +87,7 @@ The use case doesn't change: the unit of work picks the event up on its own.
 ## 5. Database
 
 One table, `outbox.OutboxMessages`, with its own migration history in the `outbox` schema
-(`dotnet ef migrations add <Name> --project src/BuildingBlocks/StockFlow.BuildingBlocks.Infrastructure --output-dir Outbox/Migrations`).
+(`dotnet ef migrations add <Name> --project src/BuildingBlocks/TradeBase.BuildingBlocks.Infrastructure --output-dir Outbox/Migrations`).
 
 | Column | Notes |
 |---|---|

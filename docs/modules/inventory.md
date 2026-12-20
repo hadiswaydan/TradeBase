@@ -367,15 +367,15 @@ thin adapter over them.
 
 ### Tests
 
-- `tests/Modules/StockFlow.Inventory.UnitTests`: domain tests and handler tests with in-memory fakes
+- `tests/Modules/TradeBase.Inventory.UnitTests`: domain tests and handler tests with in-memory fakes
   (`Application/InventoryWorld.cs` builds every handler over one set of fakes).
-- `tests/StockFlow.IntegrationTests/Inventory`: real SQL Server (LocalDB). They cover round trips,
+- `tests/TradeBase.IntegrationTests/Inventory`: real SQL Server (LocalDB). They cover round trips,
   the movement-sum audit check, the row version rejecting a stale write, `UseCaseRunner` retrying
   with fresh data, and the unique index stopping a second reservation for one order.
 
 ### Commands
 
 ```powershell
-dotnet ef migrations add <Name> --project src/Modules/Inventory/StockFlow.Inventory.Infrastructure --output-dir Persistence/Migrations
-dotnet ef database update --project src/Modules/Inventory/StockFlow.Inventory.Infrastructure
+dotnet ef migrations add <Name> --project src/Modules/Inventory/TradeBase.Inventory.Infrastructure --output-dir Persistence/Migrations
+dotnet ef database update --project src/Modules/Inventory/TradeBase.Inventory.Infrastructure
 ```

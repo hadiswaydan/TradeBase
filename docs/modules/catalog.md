@@ -109,11 +109,11 @@ Schema `catalog`, own migrations (`Persistence/Migrations`), own history table.
 Create a migration after changing a configuration:
 
 ```powershell
-dotnet ef migrations add <Name> --project src/Modules/Catalog/StockFlow.Catalog.Infrastructure --output-dir Persistence/Migrations
+dotnet ef migrations add <Name> --project src/Modules/Catalog/TradeBase.Catalog.Infrastructure --output-dir Persistence/Migrations
 ```
 
 Apply migrations to the local database:
 
 ```powershell
-dotnet ef database update --project src/Modules/Catalog/StockFlow.Catalog.Infrastructure
+dotnet ef database update --project src/Modules/Catalog/TradeBase.Catalog.Infrastructure
 ```
