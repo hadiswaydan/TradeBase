@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <PropertyGroup>
-    <!-- Still the project's old name: changing it would lose the user secrets already stored under it. -->
-    <UserSecretsId>dotnet-StockFlow.Worker-45d4673b-501e-4ea3-a408-90900d0ce445</UserSecretsId>
+    <UserSecretsId>dotnet-TradeBase.Worker-45d4673b-501e-4ea3-a408-90900d0ce445</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

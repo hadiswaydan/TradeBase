@@ -2,8 +2,7 @@
 
   <PropertyGroup>
     <!-- Local secrets (the JWT signing key) live outside the repository, keyed by this ID. -->
-    <!-- Still the project's old name: changing it would lose the user secrets already stored under it. -->
-    <UserSecretsId>stockflow-api-6b1f3c2e</UserSecretsId>
+    <UserSecretsId>tradebase-api-6b1f3c2e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
