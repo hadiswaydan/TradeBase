@@ -83,15 +83,29 @@ Cross-module (Application → other module's Contracts ONLY):
 Catalog, Identity and Notifications don't depend on any other module yet. Add a
 cross-module reference only when a use case actually needs it, and be able to say which one.
 
-## 4. Rules the ArchitectureTests project will enforce
+## 4. Rules the ArchitectureTests project enforces
 
 1. `*.Domain` references nothing except `SharedKernel` (no EF Core, no ASP.NET).
-2. `*.Application` does not reference any `*.Infrastructure`.
+2. `*.Application` does not reference any `*.Infrastructure`, EF Core or ASP.NET Core.
 3. A module never references another module's `Domain`, `Application` or `Infrastructure`, only its `Contracts`.
 4. `*.Contracts` references nothing except `SharedKernel` (C9).
 5. Only hosts reference `*.Infrastructure`.
 
-The test project exists but contains no tests yet.
+Two more keep those rules honest:
+
+- `SharedKernel` references nothing but .NET, since everything it used would reach every
+  Domain and Contracts project.
+- The cross-module references are exactly the list in section 3. A new one fails the test on
+  purpose: add it to the test and to section 3, with the use case that needs it.
+
+The tests read the **compiled** assemblies, with plain reflection (no library). The compiler
+records a reference only when code uses a type from it, so a rule fails the moment code crosses
+a boundary, even through a project it reaches indirectly. A test also checks that every
+StockFlow assembly in the build is on the list the rules check, so a new module can't slip
+past them.
+
+D8 (no foreign keys across modules) needs no test of its own: each module's `DbContext` can only
+map its own entities, and rule 3 keeps other modules' entities out of reach.
 
 ## 5. Decisions made during scaffolding (and why)
 
@@ -123,7 +137,7 @@ The test project exists but contains no tests yet.
 
 1. ~~Catalog module~~, ~~Inventory module~~, ~~Orders module with checkout~~, ~~Identity
    module~~, ~~HTTP endpoints~~, ~~Payments module~~ and ~~Fulfillment module~~: done.
-2. Architecture tests: turn section 4 into real tests (e.g. NetArchTest or ArchUnitNET).
+2. ~~Architecture tests~~: done (section 4).
 3. Transactional outbox: write integration events in the same commit, dispatch from the Worker
    (spec section 5; Orders design, section 10).
 4. Notifications module, fed by the outbox: order placed, payment received, order shipped.
